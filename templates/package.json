@@ -1,0 +1,15 @@
+{
+  "name": "my-broll",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-env.mjs",
+    "render": "node scripts/render.mjs",
+    "snap": "node scripts/snap.mjs",
+    "zonecheck": "node scripts/zonecheck.mjs",
+    "preview": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.50.0"
+  }
+}

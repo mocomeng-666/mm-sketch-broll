@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>角色动作测试</title>
+<link rel="stylesheet" href="../engine/engine.css">
+</head>
+<body>
+<script type="module">
+/* 角色动作测试：把小角色约定的每个动作依次演一遍。
+ * 新角色接进引擎后先渲染这一段，确认每个动作都正常，再开始做正片。
+ *   node scripts/render.mjs clips/角色测试.html --draft
+ * 动作顺序：入场 → 走到某处 → 跳 → 挠头 → 欢呼 → 坐下等待 → 手里拿东西 → 掉进坑里 → 跳出坑 → 指 → 退场 */
+import { clip, C, txt, header, label, character, holding, pit, line, miniFolder, el } from "../engine/engine.js";
+import style from "./example-style.js";
+
+const GY = 770;   // 地面线（≤ 800，离字幕区留出余量）
+// 每个动作的说明牌：[开始, 结束, 名字, 写法]
+const STEPS = [
+  [0.4, 1.5, "入场", "show: [0.6]"],
+  [1.5, 3.6, "走到某处", "keys: { t:[1.6,3.4], x:620 }"],
+  [3.6, 5.5, "跳", 'via: "jump"  /  hops'],
+  [5.5, 7.6, "挠头 = 出问题", 'pose: "scratch"'],
+  [7.6, 9.5, "欢呼 = 解决了", 'pose: "cheer"'],
+  [9.5, 12.9, "坐下等待", 'pose: "sit", sleepy, zz'],
+  [12.9, 15.9, "手里拿东西", 'pose: "carry" + holding()'],
+  [15.9, 19.0, "掉进坑里", "pit().fall(t)"],
+  [19.0, 20.6, "跳出坑", "pit().climb(t)"],
+  [20.6, 22.0, "指", 'pose: "point"'],
+  [22.0, 23.6, "退场", "show: [入场, 退场]"],
+];
+
+clip({
+  style,
+  title: "角色动作测试",
+  sub: "小角色约定的全部动作依次演一遍（入场 / 走 / 跳 / 挠头 / 欢呼 / 坐下等待 / 拿东西 / 掉坑 / 跳出坑 / 指 / 退场）",
+  dur: 24,
+  build(S) {
+    const { svg } = S;
+    header(S, "角色动作测试", 0.1, "🧪 mm-sketch-broll  /  角色接口");
+    line(svg, `M120 ${GY} L1420 ${GY}`, C.ink3, 0.2, 0.8, 2.5, { rough: 0.6 });
+
+    STEPS.forEach(([a, b, nm, code], i) => {
+      label(svg, 760, 300, `${i + 1}. ${nm}`, a, { size: 44, fill: C.accentT, color: C.accent, weight: 800, out: b - 0.3 });
+      txt(svg, 760, 380, code, { size: 26, weight: 500, fill: C.ink2, family: '"Geist Mono",monospace', at: a + 0.1, out: b - 0.3 });
+    });
+
+    const P = pit(S, 1180, GY, { at: 15.6, w: 210, sign: "坑", out: 21.2 });
+    const F = P.fall(16.2);
+    const U = P.climb(19.1, { to: [780, GY] });
+    const m = character(S, {
+      show: [0.6, 22.3],
+      keys: [
+        { t: [0.6, 0.6], x: 260, y: GY },
+        { t: [1.6, 3.4], x: 620, y: GY },                       // 走到某处
+        { t: [3.8, 4.5], x: 820, y: GY, via: "jump", h: 120 },  // 跳过去
+        { t: [13.3, 15.0], x: 880, y: GY },                     // 举着东西走
+        ...F.keys,                                               // 掉进坑
+        ...U.keys,                                               // 跳出坑
+        { t: [20.7, 21.0], x: 780, y: GY, face: 1 },
+      ],
+      hops: [[4.9, "✦"], [7.8, "✦"], ...U.hops],
+      acts: [
+        [5.6, 7.4, { pose: "scratch" }],
+        [7.8, 9.3, { pose: "cheer" }],
+        [9.7, 12.7, { pose: "sit" }],
+        [10.6, 12.7, { sleepy: true, zz: true }],
+        [13.0, 15.7, { pose: "carry" }],
+        ...F.acts,
+        ...U.acts,
+        [20.8, 21.9, { pose: "point", happy: true }],
+      ],
+    });
+    // 手里拿的东西：一个小文件夹，举在头顶
+    holding(S, m, [[13.0, 15.7]], (g) => miniFolder(el("g", { transform: `translate(${m.w / 2} -22)` }, g), C.yellowT));
+    S.cue(0.6, "pop"); S.cue(5.6, "huh"); S.cue(7.8, "success"); S.cue(9.7, "down", 0.3); S.cue(13.0, "pop");
+  },
+});
+</script>
+</body>
+</html>

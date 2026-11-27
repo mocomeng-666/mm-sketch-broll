@@ -1,0 +1,36 @@
+// 抽帧检查：把片段在指定秒数的画面存成图片，AI 和你都能直接看。
+//   node scripts/snap.mjs clips/01_开场.html 1.5 4 8.2 [--zones] [--out out/snap]
+//   --zones：把留白区（头像区 / 字幕区）虚线框也画上去，方便看有没有东西压进去
+// 不写秒数时，自动每 2 秒抽一张。图片在 out/snap/<名字>/t_<秒>.png
+import { mkdirSync, existsSync } from "fs";
+import { basename, join, resolve } from "path";
+import { needPlaywright, launchBrowser, findRoot, serve, openClip, seekFrame } from "./lib.mjs";
+
+const args = process.argv.slice(2);
+const zones = args.includes("--zones");
+const oi = args.indexOf("--out");
+const rest = args.filter((a, i) => !a.startsWith("--") && (oi < 0 || i !== oi + 1));
+const [file, ...ts] = rest;
+if (!file || !existsSync(file)) { console.log("用法：node scripts/snap.mjs clips/01_开场.html 1.5 4 8.2 [--zones]"); process.exit(1); }
+
+const root = findRoot(file), name = basename(file, ".html");
+const out = resolve(oi >= 0 ? args[oi + 1] : join(root, "out", "snap", name));
+mkdirSync(out, { recursive: true });
+const pw = needPlaywright();
+const browser = await launchBrowser(pw);
+if (!browser) process.exit(2);
+const srv = await serve(root);
+try {
+  const { page, errs } = await openClip(browser, srv, file, { query: zones ? "?render=1&zones=1" : "?render=1" });
+  const dur = await page.evaluate(() => CLIP.dur);
+  const times = ts.length ? ts.map(Number) : Array.from({ length: Math.floor(dur / 2) + 1 }, (_, i) => i * 2);
+  for (const t of times) {
+    await seekFrame(page, Math.min(t, dur));
+    const p = join(out, `t_${t.toFixed(2)}.png`);
+    await page.screenshot({ path: p, clip: { x: 0, y: 0, width: 1920, height: 1080 } });
+    console.log("  " + p);
+  }
+  console.log(errs.length ? "⚠ 页面报错：\n  " + errs.join("\n  ") : `✓ ${times.length} 张，页面没有报错`);
+} catch (e) { console.error("✗ " + e.message); process.exitCode = 1; }
+await browser.close();
+await srv.close();

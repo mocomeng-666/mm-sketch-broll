@@ -1,0 +1,39 @@
+@font-face{font-family:"Geist";src:url("fonts/Geist-VF.ttf") format("truetype");font-weight:100 900}
+@font-face{font-family:"Geist Mono";src:url("fonts/GeistMono-VF.ttf") format("truetype");font-weight:100 900}
+@font-face{font-family:"Noto Sans SC";src:url("fonts/NotoSansSC-VF.ttf") format("truetype");font-weight:100 900}
+
+:root{--page:#EDEBE7;--ink:#37352F;--muted:#787774}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Geist","Noto Sans SC",sans-serif}
+#stage{position:relative;width:1920px;height:1080px;background:#fff;overflow:hidden;transform-origin:0 0}
+#stage svg{display:block}
+body.render{background:#fff}
+
+/* 预览模式：画面按窗口宽度缩放 + 控制条 */
+body.preview{padding:16px}
+.wrap{max-width:1280px;margin:0 auto}
+.frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12);background:#fff}
+.frame #stage{position:absolute;left:0;top:0}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.bar button{font:600 14px "Noto Sans SC",sans-serif;padding:8px 14px;border-radius:9px;border:1px solid #D6D2CB;background:#fff;color:var(--ink);cursor:pointer}
+.bar button:hover{background:#FAF8F5}
+.bar input[type=range]{flex:1;min-width:160px}
+.bar .time{font:500 14px "Geist Mono",monospace;color:var(--muted);min-width:96px;text-align:right}
+h1.ttl{font-size:20px;margin:4px 0 2px}
+p.sub{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.6}
+
+/* 动画（全部由 seek(t) 逐帧控制） */
+.tb{transform-box:fill-box;transform-origin:center}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes dim{from{opacity:1}to{opacity:.14}}
+@keyframes half{from{opacity:1}to{opacity:.4}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(0)}65%{opacity:1;transform:scale(1.1)}100%{opacity:1;transform:scale(1)}}
+@keyframes stamp{0%{opacity:0;transform:scale(1.8) rotate(-8deg)}60%{opacity:1;transform:scale(.94) rotate(-8deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes flowDash{from{stroke-dashoffset:0}to{stroke-dashoffset:-52}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}

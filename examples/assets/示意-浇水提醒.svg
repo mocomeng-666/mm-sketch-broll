@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <!-- 虚构的「浇水提醒」App 界面，只用于示例（画面上会标「示意」） -->
+  <rect width="640" height="400" fill="#FBFBFA"/>
+  <rect width="640" height="64" fill="#FFFFFF"/>
+  <line x1="0" y1="64" x2="640" y2="64" stroke="#E9E9E7" stroke-width="2"/>
+  <circle cx="40" cy="32" r="18" fill="#C7D9C0"/>
+  <text x="70" y="28" font-family="Noto Sans SC, sans-serif" font-size="18" font-weight="700" fill="#37352F">小绿的植物角</text>
+  <text x="70" y="50" font-family="Geist Mono, monospace" font-size="13" fill="#9B9A97">@xiaolv_plants_2024</text>
+  <text x="600" y="38" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="16" fill="#787774">浇水提醒</text>
+  <g font-family="Noto Sans SC, sans-serif">
+    <rect x="24" y="88" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
+    <text x="56" y="122" font-size="22" font-weight="700" fill="#37352F">🪴 绿萝</text>
+    <text x="56" y="150" font-size="15" fill="#9B9A97">上次浇水：4 天前</text>
+    <text x="590" y="136" text-anchor="end" font-size="20" font-weight="700" fill="#0F7B6C">今天</text>
+    <rect x="24" y="184" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
+    <text x="56" y="218" font-size="22" font-weight="700" fill="#37352F">🌵 仙人掌</text>
+    <text x="56" y="246" font-size="15" fill="#9B9A97">上次浇水：12 天前</text>
+    <text x="590" y="232" text-anchor="end" font-size="20" font-weight="600" fill="#787774">再等等</text>
+    <rect x="24" y="280" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
+    <text x="56" y="314" font-size="22" font-weight="700" fill="#37352F">🌿 龟背竹</text>
+    <text x="56" y="342" font-size="15" fill="#9B9A97">上次浇水：2 天前</text>
+    <text x="590" y="328" text-anchor="end" font-size="20" font-weight="600" fill="#787774">再等等</text>
+  </g>
+</svg>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>片段模板</title>
+<link rel="stylesheet" href="../engine/engine.css">
+</head>
+<body>
+<script type="module">
+/* 片段模板：复制一份改名为「01_开场.html」这样的「两位编号_关键词.html」再改。
+ * 时间对照（片段内 0 秒 = 这段口播的起点，时间直接抄 SRT：片段内时间 = 字幕开始时间 − 本段起点）：
+ *   0.00–3.20   第一句话原文（以文稿为准）  → 画面动作
+ *   3.20–7.80   第二句话                    → 画面动作
+ *   7.80–8.80   结尾定格约 1 秒
+ * 留白：按 style.js 里配置的 zones 避开头像区和字幕区；主要内容放在 y≈180–840。
+ */
+import { clip, C, STYLE, txt, header, label, line, underline, ring, stampBox, character, grp } from "../engine/engine.js";
+import style from "../style.js";
+
+clip({
+  style,
+  title: "00 片段模板",
+  sub: "对应口播 0:00.0–0:08.8：「第一句……最后一句」",
+  dur: 8.8,
+  build(S) {
+    const { svg } = S;
+    header(S, "这一段的标题（只放关键词）", 0.15);
+
+    // 第一句：关键词出口的那一刻，画面跟着动
+    label(svg, 960, 420, "关键词 ①", 0.8, { size: 44, fill: C.accentT, color: C.accent, weight: 800 }); S.cue(0.8, "pop");
+    underline(svg, 860, 470, 1060, 1.6); S.cue(1.6, "pencil", 0.4);
+
+    // 第二句
+    stampBox(svg, 960, 620, "关键词 ②", 4.0); S.cue(4.0, "stamp");
+
+    // 小角色（若 style.js 里 character 设为 null，直接删掉下面这段即可）
+    if (STYLE.character) {
+      character(S, {
+        show: [0.5],
+        keys: [{ t: [0.5, 0.5], x: 300, y: 780 }, { t: [1.0, 2.6], x: 560, y: 780 }],
+        acts: [[3.0, 4.0, { pose: "scratch" }], [4.2, 5.2, { pose: "cheer" }]],
+        hops: [[4.2, "✦"]],
+      });
+      S.cue(0.5, "pop"); S.cue(3.0, "huh"); S.cue(4.2, "success");
+    }
+  },
+});
+</script>
+</body>
+</html>
