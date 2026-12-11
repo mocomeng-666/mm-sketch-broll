@@ -372,7 +372,7 @@ export function chapterBar(S, { items, cur = 1, done, at = 0.3, lightAt, right =
  *        via:"walk" 走过去（自动脚步声）；"jump" 跳过去（h = 跳多高）；两个控制点 = 沿曲线飞过去
  *  acts: [[t0, t1, { pose:"scratch"|"point"|"cheer"|"carry"|"sit", happy, q, sleepy, zz, face }]]
  *        scratch 挠头（头上冒「?」）= 出问题 / 困惑；cheer 举手欢呼 = 解决了；sit 坐下等；carry 双手举着东西（配合 holding）
- *        happy 笑；q 只冒「?」；sleepy 闭眼；zz 头上冒「💤」；face 1 朝右 / -1 朝左
+ *        happy 笑；q 只冒「?」；sleepy 闭眼；zz 头上冒「Z z」；face 1 朝右 / -1 朝左
  *  hops: [[t, "✦"?]]   原地蹦一下（可带一个小字 / 符号）
  *  show: [入场秒, 退场秒?]   入场弹出，退场淡出
  *  look: 角色定义（默认用 style.character，没设置就用占位角色）；scale: 整体缩放；note:false 不显示角色旁的小字
@@ -404,7 +404,9 @@ export function character(S, { keys, acts = [], hops = [], show = [0], steps = t
   const fx = { family: FONT, anchor: "middle" };
   const q = txt(root, W / 2 + 34 * k, -26 * k, "?", { size: 52 * k, weight: 800, fill: C.orange, ...fx });
   const spark = txt(root, W / 2, -30 * k, "", { size: 32 * k, weight: 700, fill: C.orange, ...fx });
-  const zz = txt(root, W / 2 + 34 * k, -32 * k, "💤", { size: 44 * k, weight: 400, ...fx });
+  const zz = el("g", {}, root);
+  txt(zz, W / 2 + 24 * k, -20 * k, "z", { size: 24 * k, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
+  txt(zz, W / 2 + 44 * k, -38 * k, "Z", { size: 34 * k, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
   if (L.note && note) {
     const ng = el("g", {}, root);
     el("path", { d: `M${W + 6} ${H * 0.25} L${W + 26} ${H * 0.1}`, stroke: C.ink3, "stroke-width": 2, "stroke-dasharray": "4 5", fill: "none" }, ng);

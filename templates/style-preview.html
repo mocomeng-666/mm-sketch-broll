@@ -61,9 +61,9 @@ clip({
     } else {
       txt(svg, 80, 646, "角色模式：纯手绘图文（未启用小角色）", { size: 24, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
       const cards = [
-        [80, "01 提出问题", "用关键词 + 手绘框聚焦重点", C.accentT, C.accent],
-        [520, "02 对比拆解", "画线 / 划掉 / 盖章卡住节奏", C.yellowT, C.ink],
-        [960, "03 给出结论", "真实截图 + 手绘圈作证据", C.okT, C.ok],
+        [80, "01 提出问题", "关键词 + 手绘框", C.accentT, C.accent],
+        [520, "02 对比拆解", "画线 / 划掉 / 盖章", C.yellowT, C.ink],
+        [960, "03 给出结论", "真实截图 + 手绘圈", C.okT, C.ok],
       ];
       cards.forEach(([x, h, d, bg, col], i) => {
         const g = el("g", {}, svg);

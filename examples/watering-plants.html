@@ -17,7 +17,7 @@
  *   8.80–13.80  第二件事：要浇就浇透，浇到盆底有水流出来
  *                 → ① 打 ✓、② 亮起；水壶出现、水滴落下；「土壤湿度」余量条涨满；盆底滴水「✓ 盆底出水」，角色欢呼
  *   14.00–16.80 第三件事：托盘里的积水要倒掉，不然根会泡烂
- *                 → ② 打 ✓、③ 亮起；托盘积水出现；「⚠️ 根会泡烂」，角色挠头
+ *                 → ② 打 ✓、③ 亮起；托盘积水出现；「! 根会泡烂」，角色挠头
  *   17.00–19.60 我现在会顺手设个提醒，浇完就倒
  *                 → 提醒 App 截图做成相片卡（虚构界面，标「示意」，昵称打码），手绘圈圈住「今天」；托盘积水倒掉，角色欢呼
  *   19.80–24.40 看土、浇透、倒水，记住这三步就够了
@@ -41,7 +41,7 @@ clip({
   build(S) {
     const { svg } = S;
     header(S, "给植物浇水，记住 3 件事", 0.15);
-    const bar = chapterBar(S, { items: [{ icon: "👆", name: "看土" }, { icon: "💧", name: "浇透" }, { icon: "🪣", name: "倒水" }], cur: 0, at: 0.4 });
+    const bar = chapterBar(S, { items: ["看土", "浇透", "倒水"], cur: 0, at: 0.4 });
     bar.light(1, 3.8);
     bar.check(1, 8.8).light(2, 8.95);
     bar.check(2, 14.0).light(3, 14.15);
@@ -57,13 +57,13 @@ clip({
     shape(pot, "ellipse", [PX, 584, 222, 16], { fill: "#C9B49A", stroke: C.ink2, w: 2, r: 0.6 });
 
     /* ── ① 不是渴死，是淹死（0–3.6） ── */
-    label(svg, 440, 330, "🏜 不是渴死", 1.2, { size: 40, fill: C.gray, color: C.ink2, weight: 800, out: 3.6 }); S.cue(1.2, "pop");
+    label(svg, 440, 330, "不是渴死", 1.2, { size: 40, fill: C.gray, color: C.ink2, weight: 800, out: 3.6 }); S.cue(1.2, "pop");
     const sk = grp(svg, undefined); anim(sk, [["fadeOut", 3.6, 0.4]]);
-    strike(sk, 320, 330, 570, 1.9); S.cue(1.9, "scratch");
-    stampBox(svg, 440, 480, "💧 是淹死", 2.5, { size: 60, color: C.blue, fill: C.blueT, out: 3.6 }); S.cue(2.5, "stamp");
+    strike(sk, 340, 330, 540, 1.9); S.cue(1.9, "scratch");
+    stampBox(svg, 440, 480, "是淹死", 2.5, { size: 60, color: C.blue, fill: C.blueT, out: 3.6 }); S.cue(2.5, "stamp");
 
     /* ── ② 看土：表面 2cm 干了再浇（3.8–8.6） ── */
-    label(svg, 440, 300, "👆 先摸摸土", 4.0, { size: 40, fill: C.accentT, color: C.accent, weight: 800, out: 8.6 }); S.cue(4.0, "pop");
+    label(svg, 440, 300, "先摸摸土", 4.0, { size: 40, fill: C.accentT, color: C.accent, weight: 800, out: 8.6 }); S.cue(4.0, "pop");
     const ruler = grp(svg, 5.4, "fade", 8.6);
     line(ruler, "M1214 592 L1214 650", C.accent, 5.4, 0.35, 4);
     line(ruler, "M1202 592 L1226 592 M1202 650 L1226 650", C.accent, 5.6, 0.25, 4);
@@ -75,7 +75,7 @@ clip({
     underline(tl, 412, 472, 500, 7.7); S.cue(7.7, "pencil", 0.35);
 
     /* ── ③ 浇透：浇到盆底出水（8.8–13.8） ── */
-    label(svg, 440, 300, "💧 要浇就浇透", 9.0, { size: 40, fill: C.blueT, color: C.blue, weight: 800, out: 13.8 }); S.cue(9.0, "pop");
+    label(svg, 440, 300, "要浇就浇透", 9.0, { size: 40, fill: C.blueT, color: C.blue, weight: 800, out: 13.8 }); S.cue(9.0, "pop");
     const can = grp(svg, 9.1, "pop", 13.8); S.cue(9.1, "pop");
     shape(can, "rect", [770, 384, 110, 84], { fill: C.blueT, stroke: C.ink, w: 3.5, r: 0.8 });
     shape(can, "path", ["M880 410 L968 470"], { fill: "none", stroke: C.ink, w: 6, r: 0.5 });
@@ -99,8 +99,8 @@ clip({
     const water = el("g", {}, tray);
     shape(water, "ellipse", [PX, 792, 250, 20], { fill: C.blueT, stroke: C.blue, w: 2, r: 0.6 });
     anim(water, [["fadeOut", 18.9, 0.5]]); S.cue(18.9, "whoosh", 0.6);
-    label(svg, 440, 300, "🪣 托盘积水倒掉", 14.4, { size: 40, fill: C.accentT, color: C.accent, weight: 800, out: 16.9 }); S.cue(14.4, "pop");
-    label(svg, 440, 420, "⚠️ 不然根会泡烂", 15.6, { size: 36, fill: C.orangeT, color: C.orange, weight: 800, out: 16.9 }); S.cue(15.6, "error");
+    label(svg, 440, 300, "托盘积水倒掉", 14.4, { size: 40, fill: C.accentT, color: C.accent, weight: 800, out: 16.9 }); S.cue(14.4, "pop");
+    label(svg, 440, 420, "! 根会泡烂", 15.6, { size: 36, fill: C.orangeT, color: C.orange, weight: 800, out: 16.9 }); S.cue(15.6, "error");
     // 真实素材当证据：截图做成相片卡 + 手绘圈；这里是虚构界面，所以标「示意」，昵称账号打码
     const ph = photo(svg, { x: 180, y: 280, w: 520, h: 325, src: SHOT, cap: "我的浇水提醒", at: 17.0, out: 19.7 }); S.cue(17.0, "pop");
     redact(ph.inner, 186, 285, 176, 44);
@@ -108,9 +108,9 @@ clip({
     ring(ph, 180 + 560 * 0.8125, 280 + 130 * 0.8125, 46, 22, C.red, 17.9); S.cue(17.9, "pencil", 0.5);
 
     /* ── ⑤ 总结：看土 → 浇透 → 倒水（19.8–24.4） ── */
-    [[250, "👆 看土", 20.2], [530, "💧 浇透", 20.8], [810, "🪣 倒水", 21.4]].forEach(([x, s, at]) => { label(svg, x, 400, s, at, { size: 40, fill: C.accentT, color: C.accent, weight: 800 }); S.cue(at, "pop"); });
-    arrow(svg, 345, 400, 425, 400, C.ink2, 20.6, { dur: 0.25, size: 16 });
-    arrow(svg, 625, 400, 705, 400, C.ink2, 21.2, { dur: 0.25, size: 16 });
+    [[250, "看土", 20.2], [530, "浇透", 20.8], [810, "倒水", 21.4]].forEach(([x, s, at]) => { label(svg, x, 400, s, at, { size: 40, fill: C.accentT, color: C.accent, weight: 800 }); S.cue(at, "pop"); });
+    arrow(svg, 330, 400, 440, 400, C.ink2, 20.6, { dur: 0.25, size: 16 });
+    arrow(svg, 610, 400, 720, 400, C.ink2, 21.2, { dur: 0.25, size: 16 });
     stampBox(svg, 530, 560, "记住这 3 步 ✓", 22.6, { size: 56, color: C.green, fill: C.greenT }); S.cue(22.6, "stamp"); S.cue(22.75, "success");
 
     /* ── 小角色：全程在花盆左边 ── */

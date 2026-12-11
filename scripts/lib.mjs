@@ -71,9 +71,21 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; cha
 /** 临时本地服务（只在脚本运行期间开着）。返回 { url(file), close() } */
 export function serve(root) {
   return new Promise((ok) => {
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const srv = createServer((req, res) => {
       try {
         const p = decodeURIComponent(new URL(req.url, "http://x").pathname);
+        if (p === "/" && !existsSync(join(root, "index.html"))) {
+          const items = ["clips", "examples"].flatMap((dir) => {
+            const full = join(root, dir);
+            if (!existsSync(full)) return [];
+            return readdirSync(full).filter((n) => n.endsWith(".html")).sort()
+              .map((n) => `<li><a href="/${encodeURIComponent(dir)}/${encodeURIComponent(n)}">${esc(`${dir}/${n}`)}</a></li>`);
+          });
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+          res.end(`<!doctype html><meta charset="utf-8"><title>B-roll 片段预览</title><body style="font:16px/1.8 -apple-system,sans-serif;max-width:640px;margin:48px auto;padding:0 20px;color:#2F2E2B"><h2>B-roll 片段列表</h2>${items.length ? `<ul>${items.join("")}</ul>` : "<p>clips/ 里还没有片段 html。</p>"}</body>`);
+          return;
+        }
         const f = resolve(join(root, p));
         if (!f.startsWith(resolve(root))) { res.writeHead(403).end(); return; }
         if (!existsSync(f) || !statSync(f).isFile()) { res.writeHead(404).end("not found: " + p); return; }

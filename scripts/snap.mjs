@@ -30,7 +30,12 @@ try {
     await page.screenshot({ path: p, clip: { x: 0, y: 0, width: 1920, height: 1080 } });
     console.log("  " + p);
   }
-  console.log(errs.length ? "⚠ 页面报错：\n  " + errs.join("\n  ") : `✓ ${times.length} 张，页面没有报错`);
+  if (errs.length) {
+    console.error("✗ 页面或资源报错：\n  " + errs.join("\n  "));
+    process.exitCode = 1;
+  } else {
+    console.log(`✓ ${times.length} 张，页面没有报错`);
+  }
 } catch (e) { console.error("✗ " + e.message); process.exitCode = 1; }
 await browser.close();
 await srv.close();

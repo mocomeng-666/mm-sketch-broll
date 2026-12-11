@@ -19,9 +19,10 @@ const INSET = 3;            // 区域往里缩 3 像素，避开压缩带来的�
 function hexToYuv709(hex = "#FFFFFF") {
   let h = String(hex).trim().replace(/^#/, "");
   if (h.length === 3) h = h.split("").map((c) => c + c).join("");
-  const r = parseInt(h.slice(0, 2), 16) || 255;
-  const g = parseInt(h.slice(2, 4), 16) || 255;
-  const b = parseInt(h.slice(4, 6), 16) || 255;
+  const chan = (s) => { const v = parseInt(s, 16); return Number.isNaN(v) ? 255 : v; };
+  const r = chan(h.slice(0, 2));
+  const g = chan(h.slice(2, 4));
+  const b = chan(h.slice(4, 6));
   const Y = 16 + (0.2126 * r + 0.7152 * g + 0.0722 * b) * (219 / 255);
   const U = 128 + (-0.114572 * r - 0.385428 * g + 0.5 * b) * (224 / 255);
   const V = 128 + (0.5 * r - 0.454153 * g - 0.045847 * b) * (224 / 255);

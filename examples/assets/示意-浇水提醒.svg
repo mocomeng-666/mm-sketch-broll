@@ -9,16 +9,19 @@
   <text x="600" y="38" text-anchor="end" font-family="Noto Sans SC, sans-serif" font-size="16" fill="#787774">浇水提醒</text>
   <g font-family="Noto Sans SC, sans-serif">
     <rect x="24" y="88" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
-    <text x="56" y="122" font-size="22" font-weight="700" fill="#37352F">🪴 绿萝</text>
-    <text x="56" y="150" font-size="15" fill="#9B9A97">上次浇水：4 天前</text>
+    <circle cx="48" cy="115" r="7" fill="#2E7D6B"/>
+    <text x="66" y="122" font-size="22" font-weight="700" fill="#37352F">绿萝</text>
+    <text x="66" y="150" font-size="15" fill="#9B9A97">上次浇水：4 天前</text>
     <text x="590" y="136" text-anchor="end" font-size="20" font-weight="700" fill="#0F7B6C">今天</text>
     <rect x="24" y="184" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
-    <text x="56" y="218" font-size="22" font-weight="700" fill="#37352F">🌵 仙人掌</text>
-    <text x="56" y="246" font-size="15" fill="#9B9A97">上次浇水：12 天前</text>
+    <circle cx="48" cy="211" r="7" fill="#C49532"/>
+    <text x="66" y="218" font-size="22" font-weight="700" fill="#37352F">仙人掌</text>
+    <text x="66" y="246" font-size="15" fill="#9B9A97">上次浇水：12 天前</text>
     <text x="590" y="232" text-anchor="end" font-size="20" font-weight="600" fill="#787774">再等等</text>
     <rect x="24" y="280" width="592" height="80" rx="12" fill="#FFFFFF" stroke="#E9E9E7"/>
-    <text x="56" y="314" font-size="22" font-weight="700" fill="#37352F">🌿 龟背竹</text>
-    <text x="56" y="342" font-size="15" fill="#9B9A97">上次浇水：2 天前</text>
+    <circle cx="48" cy="307" r="7" fill="#3B6EA5"/>
+    <text x="66" y="314" font-size="22" font-weight="700" fill="#37352F">龟背竹</text>
+    <text x="66" y="342" font-size="15" fill="#9B9A97">上次浇水：2 天前</text>
     <text x="590" y="328" text-anchor="end" font-size="20" font-weight="600" fill="#787774">再等等</text>
   </g>
 </svg>

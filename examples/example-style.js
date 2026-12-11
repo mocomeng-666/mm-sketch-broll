@@ -6,7 +6,7 @@ export default {
   name: "植物小课堂（示例）",
   paper: "dots",
   headerStyle: "bar",
-  crumb: "🌱 植物小课堂  /  浇水这件小事",
+  crumb: "植物小课堂  /  浇水这件小事",
   sketch: { roughness: 1.0, radius: 12 },
   colors: {
     bg: "#FAF7F2",

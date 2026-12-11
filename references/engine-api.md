@@ -131,15 +131,15 @@ clip({
 | `loadFrames(dir, n)` + `videoCard(S, parent, { x, y, w, h, frames, vmap, at })` | 录屏窗口：`vmap=[[片段秒, 录屏秒], …]` |
 | `preload(urls)` | 预加载图片（也可以用 clip 的 `assets`） |
 
-录屏先抽成图片序列再用：
+录屏先只截取片段里**实际用到的那几秒**再抽成图片序列（建议 `fps=15` 或 `24`，避免把几分钟原录屏全抽成数千张图撑爆浏览器内存）：
 
 ```
-ffmpeg -i assets/录屏.mp4 -vf "fps=30,scale=1280:-2" -q:v 3 assets/录屏帧/%04d.jpg
+ffmpeg -ss 00:00:05 -t 10 -i assets/录屏.mp4 -vf "fps=15,scale=1280:-2" -q:v 3 assets/录屏帧/%04d.jpg
 ```
 
 ```js
-const frames = await loadFrames("../assets/录屏帧", 300);   // 在 build 外面、clip 之前 await
-videoCard(S, S.svg, { x: 200, y: 240, w: 800, h: 450, frames, vmap: [[2, 0], [12, 10]], at: 1.5 });
+const frames = await loadFrames("../assets/录屏帧", 150);   // 在 build 外面、clip 之前 await
+videoCard(S, S.svg, { x: 200, y: 240, w: 800, h: 450, frames, fps: 15, vmap: [[2, 0], [12, 10]], at: 1.5 });
 ```
 
 ## 小道具
@@ -201,11 +201,12 @@ character(S, {
 ### 章节进度条
 
 ```js
-const bar = chapterBar(S, { items: [{ icon: "👆", name: "看土" }, { icon: "💧", name: "浇透" }, "倒水"], cur: 0 });
+const bar = chapterBar(S, { items: ["看土", "浇透", "倒水"], cur: 0 });
 bar.light(1, 3.8);                  // 3.8 秒第 1 个节点亮起
 bar.check(1, 8.8).light(2, 8.95);   // 8.8 秒第 1 个打 ✓，第 2 个亮起
 ```
 
+- `items` 也可以传 `{ icon: "01", name: "看土" }` 自定义圆圈内文字（不建议填彩色 Emoji，跨平台无头渲染容易退化）。
 - `cur: 2` = 开场就亮第 2 个，前面的自动带 ✓。`cur: 0` = 都不亮，自己调 `light`。
 - 默认在标题右侧（右边缘 x=1840，上沿 y=34），不进内容区。标题较长或用居中标题时，用 `right` / `top` 挪开。
 
@@ -248,7 +249,7 @@ bar.check(1, 8.8).light(2, 8.95);   // 8.8 秒第 1 个打 ✓，第 2 个亮起
 | `node scripts/check-env.mjs` | 环境检查，缺什么说什么 |
 | `node scripts/srt.mjs 口播.srt [--from 秒 --to 秒]` | 列出字幕时间、停顿；算片段内时间 |
 | `node scripts/snap.mjs clips/01_x.html 1.5 4 8 [--zones]` | 抽帧成图片（out/snap/），不写秒数就每 2 秒一张 |
-| `node scripts/render.mjs clips/01_x.html [更多…] [--draft]` | 渲染：out/<名字>_带音效.mp4 和 _无声.mp4。`--draft` 快速草稿画质（正式渲染会校验个人风格与角色门禁） |
+| `node scripts/render.mjs clips/01_x.html [更多…] [--draft] [--jobs 2]` | 渲染：out/<名字>_带音效.mp4 和 _无声.mp4。`--draft` 快速草稿画质；`--jobs N` 多段并发渲染（正式渲染会校验个人风格、角色门禁及资源 404） |
 | `node scripts/zonecheck.mjs out/01_x_无声.mp4 [更多…]` | 留白区逐帧检查（自动适配底色、纸纹与是否开启头像/字幕区） |
 | `node scripts/preview.mjs [clips/01_x.html]` | 在浏览器里预览（Ctrl+C 关闭） |
 | `node <skill>/scripts/init-project.mjs <文件夹> [--update]` | 新建项目 / 只更新引擎和脚本 |
