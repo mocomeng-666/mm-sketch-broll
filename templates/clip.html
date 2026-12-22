@@ -15,7 +15,7 @@
  *   7.80–8.80   结尾定格约 1 秒
  * 留白：按 style.js 里配置的 zones 避开头像区和字幕区；主要内容放在 y≈180–840。
  */
-import { clip, C, STYLE, txt, header, label, line, underline, ring, stampBox, character, grp } from "../engine/engine.js";
+import { clip, C, CANVAS, STYLE, txt, header, label, line, underline, ring, stampBox, character, grp } from "../engine/engine.js";
 import style from "../style.js";
 
 clip({
@@ -25,20 +25,23 @@ clip({
   dur: 8.8,
   build(S) {
     const { svg } = S;
+    const cx = CANVAS.w / 2, gy = CANVAS.safe.groundY;
     header(S, "这一段的标题（只放关键词）", 0.15);
 
     // 第一句：关键词出口的那一刻，画面跟着动
-    label(svg, 960, 420, "关键词 ①", 0.8, { size: 44, fill: C.accentT, color: C.accent, weight: 800 }); S.cue(0.8, "pop");
-    underline(svg, 860, 470, 1060, 1.6); S.cue(1.6, "pencil", 0.4);
+    label(svg, cx, 420, "关键词 ①", 0.8, { size: 44, fill: C.accentT, color: C.accent, weight: 800 }); S.cue(0.8, "pop");
+    underline(svg, cx - 100, 470, cx + 100, 1.6); S.cue(1.6, "pencil", 0.4);
 
     // 第二句
-    stampBox(svg, 960, 620, "关键词 ②", 4.0); S.cue(4.0, "stamp");
+    stampBox(svg, cx, 620, "关键词 ②", 4.0); S.cue(4.0, "stamp");
 
     // 小角色（若 style.js 里 character 设为 null，直接删掉下面这段即可）
     if (STYLE.character) {
       character(S, {
         show: [0.5],
-        keys: [{ t: [0.5, 0.5], x: 300, y: 780 }, { t: [1.0, 2.6], x: 560, y: 780 }],
+        keys: CANVAS.isVertical
+          ? [{ t: [0.5, 0.5], x: 320, y: gy }]
+          : [{ t: [0.5, 0.5], x: 300, y: gy }, { t: [1.0, 2.6], x: 560, y: gy }],
         acts: [[3.0, 4.0, { pose: "scratch" }], [4.2, 5.2, { pose: "cheer" }]],
         hops: [[4.2, "✦"]],
       });

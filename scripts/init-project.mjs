@@ -28,6 +28,7 @@ if (!update) {
   put("templates/package.json", "package.json");
   put("templates/style.js", "style.js");
   put("templates/clip.html", "clips/_模板.html");
+  put("templates/progress-overlay.html", "clips/_进度条透明覆盖.html");
   put("examples/character-test.html", "clips/角色测试.html", { edit: (s) => s.replace("./example-style.js", "../style.js") });
   put("templates/style-preview.html", "clips/风格预览.html");
   for (const d of ["assets", "characters", "out"]) mkdirSync(join(dir, d), { recursive: true });

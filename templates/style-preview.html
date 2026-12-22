@@ -8,35 +8,90 @@
 </head>
 <body>
 <script type="module">
-/* 风格预览：一页看全你的底色纸感、标题版式、整套色板、手绘质感、常用视觉动词和小角色（或纯图文卡片）。
+/* 风格预览：自动适配 16:9 / 3:4 / 9:16，一页看全画幅、底色纸感、标题版式、卡片质感、进度条、整套色板、视觉动词和小角色（或纯图文卡片）。
  * 第一次定风格时用：改 style.js → 抽帧看 4.5 秒那张（node scripts/snap.mjs clips/风格预览.html 4.5 --zones）→ 给用户确认。 */
-import { clip, C, txt, header, label, tag, box, underline, ring, stampBox, character, checkMark, strike, el, shape, STYLE } from "../engine/engine.js";
+import { clip, C, CANVAS, STYLE, txt, header, label, tag, box, underline, ring, stampBox, chapterBar, character, checkMark, strike, el, shape } from "../engine/engine.js";
 import style from "../style.js";
 
 clip({
   style,
   title: "风格预览",
-  sub: "纸感底色 / 标题版式 / 整套色板 / 手绘质感 / 视觉动词 / 角色姿势，确认后把 style.js 的 configured 改成 true",
+  sub: "画幅 / 纸感底色 / 标题版式 / 卡片质感 / 整套色板 / 视觉动词 / 角色姿势，确认后把 style.js 的 configured 改成 true",
   dur: 5,
   build(S) {
     const { svg } = S;
-    header(S, "风格预览 · 只放关键词", 0.1);
+    const vert = CANVAS.isVertical;
+    const meta = `${CANVAS.aspect} (${CANVAS.w}×${CANVAS.h}) · 底色 ${C.bg} · 纸纹 ${STYLE.paper} · 卡片 ${STYLE.cardStyle} · 标题 ${STYLE.headerStyle}`;
 
-    // 参数摘要
-    const meta = `底色 ${C.bg}  ·  纸纹 ${STYLE.paper}  ·  标题 ${STYLE.headerStyle}  ·  手绘抖动 ${STYLE.sketch?.roughness ?? 1}  ·  圆角 ${STYLE.sketch?.radius ?? 10}`;
+    if (vert) {
+      chapterBar(S, { items: ["看重点", "拆对比", "给结论"], cur: 2, at: 0.1, sfx: false });
+      header(S, "风格预览 · 竖屏", 0.15);
+      const y0 = CANVAS.aspect === "9:16" ? 326 : 240;
+      txt(svg, 52, y0, meta, { size: 22, weight: 500, fill: C.ink2, anchor: "start", at: 0.25 });
+
+      // 配色（4 列 × 2 行）
+      txt(svg, 52, y0 + 52, "整套配色", { size: 26, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
+      [["accent", "accentT", "主色"], ["highlight", "yellowT", "荧光"], ["ok", "okT", "完成"], ["danger", "dangerT", "警示"],
+        ["blue", "blueT", "蓝"], ["orange", "orangeT", "橙"], ["purple", "purpleT", "紫"], ["pink", "pinkT", "粉"]].forEach(([k, kt, nm], i) => {
+        const col = i % 4, row = Math.floor(i / 4);
+        const x = 52 + col * 246, y = y0 + 76 + row * 68, g = el("g", {}, svg);
+        box(g, x, y, 228, 54, { fill: C[kt], stroke: C.line, sw: 1.5, shadow: false });
+        el("circle", { cx: x + 28, cy: y + 27, r: 12, fill: C[k] }, g);
+        txt(g, x + 52, y + 28, nm, { size: 22, weight: 700, fill: C[k], anchor: "start" });
+      });
+
+      // 视觉动词 + 卡片质感
+      const vy = y0 + 250;
+      txt(svg, 52, vy, "视觉动词与卡片", { size: 26, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
+      box(svg, 52, vy + 24, 976, 210, { fill: "#fff" });
+      label(svg, 196, vy + 90, "关键词", 0.4, { size: 34, fill: C.accentT, color: C.accent, weight: 800 });
+      txt(svg, 350, vy + 90, "下划线", { size: 36, weight: 700, anchor: "start", at: 0.5 });
+      underline(svg, 346, vy + 118, 462, 0.8);
+      txt(svg, 520, vy + 90, "划掉", { size: 36, weight: 700, anchor: "start", at: 0.5 });
+      strike(svg, 512, vy + 90, 602, 1.0);
+      txt(svg, 710, vy + 90, "手绘圈", { size: 36, weight: 700, at: 0.5 });
+      ring(svg, 710, vy + 90, 78, 34, C.danger, 1.2);
+      checkMark(svg, 855, vy + 90, 22, 1.4);
+      stampBox(svg, 250, vy + 180, "盖章", 1.6, { size: 44 });
+      tag(svg, 630, vy + 180, "Aa 123", "中英文字体混排", 0.6, C.accent, { size: 28 });
+
+      // 底部展示（避开 3:4 右下头像区与 9:16 右侧平台按钮区）
+      const cy = vy + 286;
+      if (STYLE.character) {
+        const isSp = STYLE.character.type === "sprites";
+        txt(svg, 52, cy, `小角色：${STYLE.character.name ?? "我的角色"}${isSp ? "（贴图姿势包）" : ""}`, { size: 26, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
+        const poses = [[{}, "站着"], [{ pose: "scratch" }, "思考"], [{ pose: "point" }, "指重点"], [{ pose: "idea" }, "亮灯泡"]];
+        const sc = isSp ? 130 / (STYLE.character.h || 180) : 1.1;
+        poses.forEach(([st, nm], i) => {
+          const x = 130 + i * 165, gy = cy + 210;
+          character(S, { show: [0.2 + i * 0.1], keys: [{ t: [0, 0], x, y: gy }], acts: [[0, 99, st]], scale: sc, note: false });
+          txt(svg, x, gy + 32, nm, { size: 22, weight: 600, fill: C.ink3, at: 0.3 });
+        });
+      } else {
+        txt(svg, 52, cy, "角色模式：纯手绘图文（未启用小角色）", { size: 26, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
+        [["01 提出问题", "关键词 + 手绘框", C.accentT, C.accent], ["02 对比拆解", "画线 / 划掉 / 盖章", C.yellowT, C.ink]].forEach(([h, d, bg, col], i) => {
+          const x = 52 + i * 310;
+          box(svg, x, cy + 28, 290, 148, { fill: bg, stroke: C.line, shadow: false });
+          txt(svg, x + 24, cy + 74, h, { size: 30, weight: 800, fill: col, anchor: "start", at: 0.3 + i * 0.15 });
+          txt(svg, x + 24, cy + 126, d, { size: 24, weight: 500, fill: C.ink2, anchor: "start", at: 0.35 + i * 0.15 });
+        });
+      }
+      return;
+    }
+
+    /* ── 横屏 16:9 风格预览 ── */
+    header(S, "风格预览 · 只放关键词", 0.1);
     txt(svg, 80, 206, meta, { size: 22, weight: 500, fill: C.ink2, anchor: "start", at: 0.25 });
 
-    // 配色
     txt(svg, 80, 256, "整套配色", { size: 24, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
     [["accent", "accentT", "主色"], ["highlight", "yellowT", "荧光"], ["ok", "okT", "完成"], ["danger", "dangerT", "警示"],
       ["blue", "blueT", "蓝"], ["orange", "orangeT", "橙"], ["purple", "purpleT", "紫"], ["pink", "pinkT", "粉"]].forEach(([k, kt, nm], i) => {
       const x = 80 + i * 165, g = el("g", {}, svg);
-      box(g, x, 282, 146, 54, { fill: C[kt], stroke: C.line, sw: 1.5 });
+      box(g, x, 282, 146, 54, { fill: C[kt], stroke: C.line, sw: 1.5, shadow: false });
       el("circle", { cx: x + 28, cy: 309, r: 12, fill: C[k] }, g);
       txt(g, x + 50, 310, nm, { size: 19, weight: 700, fill: C[k], anchor: "start" });
     });
 
-    // 视觉动词
     txt(svg, 80, 392, "视觉动词与手绘线条", { size: 24, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
     label(svg, 200, 462, "关键词标签", 0.4, { size: 32, fill: C.accentT, color: C.accent, weight: 800 });
     txt(svg, 415, 462, "下划线", { size: 36, weight: 700, anchor: "start", at: 0.5 });
@@ -49,13 +104,14 @@ clip({
     stampBox(svg, 1185, 462, "盖章", 1.6, { size: 50 });
     tag(svg, 330, 560, "Aa 123", "中英文字体混排", 0.6);
 
-    // 底部展示：有角色展 6 个姿势；纯图文模式展手绘卡片样例
     if (STYLE.character) {
-      txt(svg, 80, 646, `小角色：${STYLE.character.name ?? "我的角色"}`, { size: 24, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
-      const poses = [[{}, "站着"], [{ pose: "scratch" }, "挠头"], [{ pose: "cheer" }, "欢呼"], [{ pose: "sit", sleepy: true }, "坐下等"], [{ pose: "point" }, "指"], [{ pose: "carry" }, "举着"]];
+      const isSp = STYLE.character.type === "sprites";
+      txt(svg, 80, 646, `小角色：${STYLE.character.name ?? "我的角色"}${isSp ? "（贴图姿势包）" : ""}`, { size: 24, weight: 700, fill: C.ink2, anchor: "start", at: 0.3 });
+      const poses = [[{}, "站着"], [{ pose: "scratch" }, "挠头"], [{ pose: "cheer" }, "欢呼"], [{ pose: "sit", sleepy: true }, "坐下等"], [{ pose: "point" }, "指"], [{ pose: "idea" }, "亮灯泡"]];
+      const sc = isSp ? 110 / (STYLE.character.h || 180) : 1;
       poses.forEach(([st, nm], i) => {
         const x = 170 + i * 200;
-        character(S, { show: [0.2 + i * 0.1], keys: [{ t: [0, 0], x, y: 796 }], acts: [[0, 99, st]], note: false });
+        character(S, { show: [0.2 + i * 0.1], keys: [{ t: [0, 0], x, y: 796 }], acts: [[0, 99, st]], scale: sc, note: false });
         txt(svg, x, 828, nm, { size: 20, weight: 600, fill: C.ink3, at: 0.3 });
       });
     } else {
@@ -67,7 +123,8 @@ clip({
       ];
       cards.forEach(([x, h, d, bg, col], i) => {
         const g = el("g", {}, svg);
-        shape(g, "rect", [x, 684, 400, 134], { fill: bg, stroke: C.ink, w: 2.5, r: 0.8 });
+        if (STYLE.cardStyle === "soft") box(g, x, 684, 400, 134, { fill: bg, stroke: C.line, shadow: false });
+        else shape(g, "rect", [x, 684, 400, 134], { fill: bg, stroke: C.ink, w: 2.5, r: 0.8 });
         txt(g, x + 28, 728, h, { size: 28, weight: 800, fill: col, anchor: "start", at: 0.3 + i * 0.15 });
         txt(g, x + 28, 776, d, { size: 22, weight: 500, fill: C.ink2, anchor: "start", at: 0.35 + i * 0.15 });
       });

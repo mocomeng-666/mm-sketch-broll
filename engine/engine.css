@@ -8,10 +8,12 @@ html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Geist","
 #stage{position:relative;width:1920px;height:1080px;background:#fff;overflow:hidden;transform-origin:0 0}
 #stage svg{display:block}
 body.render{background:#fff}
+body.render.transparent,body.render.transparent #stage{background:transparent!important}
 
 /* 预览模式：画面按窗口宽度缩放 + 控制条 */
 body.preview{padding:16px}
 .wrap{max-width:1280px;margin:0 auto}
+.wrap.vertical{max-width:540px}
 .frame{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12);background:#fff}
 .frame #stage{position:absolute;left:0;top:0}
 .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}

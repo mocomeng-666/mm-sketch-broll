@@ -118,7 +118,9 @@ export async function openClip(browser, srv, file, { scale = 1, query = "?render
   } catch { throw new Error("页面 60 秒都没准备好。页面报错：\n  " + (errs.join("\n  ") || "（无）")); }
   const bad = await page.evaluate(() => window.CLIP_ERROR);
   if (bad) throw new Error("片段代码出错：\n" + bad + (errs.length ? "\n其他报错：\n  " + errs.join("\n  ") : ""));
-  return { page, errs };
+  const { w, h } = await page.evaluate(() => ({ w: CLIP.w || 1920, h: CLIP.h || 1080 }));
+  if (w !== 1920 || h !== 1080) await page.setViewportSize({ width: w, height: h });
+  return { page, errs, w, h };
 }
 
 export async function seekFrame(page, t) {

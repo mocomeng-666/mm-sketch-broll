@@ -60,7 +60,13 @@ for (const f of files) {
   const { video, info, name } = locate(f);
   if (!existsSync(video)) { console.error(`✗ 找不到视频：${video}（先渲染：node scripts/render.mjs …）`); bad++; continue; }
   const meta = existsSync(info) ? JSON.parse(readFileSync(info, "utf8")) : {};
-  const Z = meta.zones ? { avatar: "avatar" in meta.zones ? meta.zones.avatar : DEF.avatar, subtitle: "subtitle" in meta.zones ? meta.zones.subtitle : DEF.subtitle } : DEF;
+  const W = meta.w || 1920, H = meta.h || 1080, aspect = meta.aspect || "16:9";
+  const Z = meta.zones ? {
+    avatar: "avatar" in meta.zones ? meta.zones.avatar : DEF.avatar,
+    subtitle: "subtitle" in meta.zones ? meta.zones.subtitle : DEF.subtitle,
+    platformRight: meta.zones.platformRight ?? null,
+    platformBottom: meta.zones.platformBottom ?? null,
+  } : DEF;
   const bg = meta.bg || "#FFFFFF";
   const paper = meta.paper || "plain";
   const base = hexToYuv709(bg);
@@ -70,20 +76,28 @@ for (const f of files) {
   const uvLim = 8;
 
   const areas = [];
-  if (Z.avatar && Z.avatar.w > INSET * 2 && Z.avatar.h > INSET * 2) {
-    const A = Z.avatar;
-    const x = Math.max(0, A.x + INSET), y = Math.max(0, A.y + INSET);
-    const w = Math.min(1920, A.x + A.w) - x - INSET, h = Math.min(1080, A.y + A.h) - y - INSET;
-    if (w > 4 && h > 4) areas.push(["头像区", x, y, w, h]);
-  }
-  if (Z.subtitle && typeof Z.subtitle.y === "number" && Z.subtitle.y < 1080 - INSET * 2) {
+  const addRect = (label, R) => {
+    if (!R || !(R.w > INSET * 2 && R.h > INSET * 2)) return;
+    const x = Math.max(0, R.x + INSET), y = Math.max(0, R.y + INSET);
+    const w = Math.min(W, R.x + R.w) - x - INSET, h = Math.min(H, R.y + R.h) - y - INSET;
+    if (w > 4 && h > 4) areas.push([label, x, y, w, h]);
+  };
+  addRect("头像区", Z.avatar);
+  if (Z.subtitle && typeof Z.subtitle.y === "number" && Z.subtitle.y < H - INSET * 2) {
     const sy = Z.subtitle.y;
-    areas.push(["字幕区", INSET, sy + INSET, 1920 - INSET * 2, 1080 - sy - INSET * 2]);
+    areas.push(["字幕区", INSET, sy + INSET, W - INSET * 2, H - sy - INSET * 2]);
+  }
+  addRect("右侧平台按钮区", Z.platformRight);
+  if (Z.platformBottom && typeof Z.platformBottom.y === "number" && Z.platformBottom.y < H - INSET * 2) {
+    if (!Z.subtitle || Z.platformBottom.y < Z.subtitle.y) {
+      const py = Z.platformBottom.y;
+      areas.push(["底部平台文案区", INSET, py + INSET, W - INSET * 2, H - py - INSET * 2]);
+    }
   }
   const cleanAreas = areas.map(([n, x, y, w, h]) => [n, x & ~1, y & ~1, w & ~1, h & ~1]);
-  console.log(`▶ ${name}（底色 ${bg}${paper !== "plain" ? ` / ${paper}` : ""}）`);
-  if (!cleanAreas.length) { console.log("  - 未设置头像区或字幕区，跳过检查"); continue; }
-  if (!Z.avatar) console.log("  - 头像区已关闭（全屏模式，跳过）");
+  console.log(`▶ ${name}（${aspect} ${W}×${H} · 底色 ${bg}${paper !== "plain" ? ` / ${paper}` : ""}）`);
+  if (!cleanAreas.length) { console.log("  - 未设置留白区，跳过检查"); continue; }
+  if (!Z.avatar) console.log("  - 头像区已关闭（跳过）");
   if (!Z.subtitle) console.log("  - 字幕区已关闭（跳过）");
 
   for (const [zn, x, y, w, h] of cleanAreas) {

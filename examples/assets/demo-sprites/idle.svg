@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="200" viewBox="0 0 180 200">
+  <!-- 示例贴图角色（手绘小茶杯 - 站姿） -->
+  <path d="M72 34 Q68 20 75 10 M98 30 Q94 18 101 8" fill="none" stroke="#C4623D" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+  <!-- 手柄 -->
+  <path d="M132 76 C158 76 158 124 132 124" fill="none" stroke="#3A2F2A" stroke-width="6" stroke-linecap="round"/>
+  <!-- 腿 -->
+  <path d="M72 162 L68 194 M104 162 L108 194" stroke="#3A2F2A" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="64" cy="195" rx="10" ry="4.5" fill="#3A2F2A"/>
+  <ellipse cx="112" cy="195" rx="10" ry="4.5" fill="#3A2F2A"/>
+  <!-- 手臂（自然下垂） -->
+  <path d="M46 106 L30 132 M130 106 L142 132" stroke="#3A2F2A" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- 杯身 -->
+  <rect x="44" y="54" width="88" height="110" rx="22" fill="#FFFDF9" stroke="#3A2F2A" stroke-width="5.5"/>
+  <path d="M46 78 Q88 86 130 78 L130 68 Q88 60 46 68 Z" fill="#F2D7C9"/>
+  <!-- 表情 -->
+  <circle cx="72" cy="108" r="6" fill="#3A2F2A"/>
+  <circle cx="104" cy="108" r="6" fill="#3A2F2A"/>
+  <ellipse cx="60" cy="119" rx="7" ry="4" fill="#F3B8A8" opacity="0.8"/>
+  <ellipse cx="116" cy="119" rx="7" ry="4" fill="#F3B8A8" opacity="0.8"/>
+  <path d="M80 124 Q88 132 96 124" fill="none" stroke="#3A2F2A" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

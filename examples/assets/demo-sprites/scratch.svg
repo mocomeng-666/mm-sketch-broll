@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="200" viewBox="0 0 180 200">
+  <!-- 示例贴图角色（手绘小茶杯 - 思考/困惑） -->
+  <path d="M132 76 C158 76 158 124 132 124" fill="none" stroke="#3A2F2A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M72 162 L70 194 M104 162 L106 194" stroke="#3A2F2A" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="66" cy="195" rx="10" ry="4.5" fill="#3A2F2A"/>
+  <ellipse cx="110" cy="195" rx="10" ry="4.5" fill="#3A2F2A"/>
+  <!-- 右手摸头思考 -->
+  <path d="M46 112 L34 136" stroke="#3A2F2A" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M130 100 Q154 78 134 52" fill="none" stroke="#3A2F2A" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="44" y="54" width="88" height="110" rx="22" fill="#FFFDF9" stroke="#3A2F2A" stroke-width="5.5"/>
+  <path d="M46 78 Q88 86 130 78 L130 68 Q88 60 46 68 Z" fill="#F2D7C9"/>
+  <!-- 困惑眉眼 -->
+  <path d="M64 96 L78 100 M112 96 L98 100" stroke="#3A2F2A" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="72" cy="110" r="5.5" fill="#3A2F2A"/>
+  <circle cx="104" cy="110" r="5.5" fill="#3A2F2A"/>
+  <path d="M80 128 Q88 124 96 128" fill="none" stroke="#3A2F2A" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

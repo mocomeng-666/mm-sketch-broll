@@ -28,10 +28,36 @@ export const C = {
 };
 export let FONT = '"Geist","Noto Sans SC",sans-serif';
 export let MONO = '"Geist Mono","Noto Sans SC",monospace';
-/** 留白区（style.zones 可改，设为 null 表示不留该区）。avatar：口播头像区矩形；subtitle：字幕区上沿 y */
-export const ZONES = { avatar: { x: 1500, y: 660, w: 420, h: 420 }, subtitle: { y: 860 } };
-/** 当前风格（clip 时写入），组件里可以读 STYLE.crumb / STYLE.character / STYLE.paper / STYLE.headerStyle / STYLE.sketch 等 */
+/** 画幅预设：16:9 横屏（默认）/ 3:4 小红书竖屏 / 9:16 全屏竖屏（抖音/视频号/小红书全屏） */
+export const ASPECTS = {
+  "16:9": {
+    w: 1920, h: 1080,
+    zones: { avatar: { x: 1500, y: 660, w: 420, h: 420 }, subtitle: { y: 860 }, platformRight: null, platformBottom: null },
+    safe: { contentTop: 180, contentBottom: 840, groundY: 780 },
+  },
+  "3:4": {
+    w: 1080, h: 1440,
+    zones: { avatar: { x: 700, y: 780, w: 340, h: 400 }, subtitle: { y: 1190 }, platformRight: null, platformBottom: null },
+    safe: { contentTop: 230, contentBottom: 840, groundY: 1130 },
+  },
+  "9:16": {
+    w: 1080, h: 1920,
+    zones: {
+      avatar: null,
+      subtitle: { y: 1500 },
+      platformRight: { x: 920, y: 900, w: 160, h: 600 },
+      platformBottom: { y: 1620 },
+    },
+    safe: { contentTop: 260, contentBottom: 1180, groundY: 1450 },
+  },
+};
+/** 当前画布尺寸与安全区（clip 时按 style.aspect 写入） */
+export const CANVAS = { w: 1920, h: 1080, aspect: "16:9", isVertical: false, safe: { ...ASPECTS["16:9"].safe } };
+/** 留白区（style.zones 可改，设为 null 表示不留该区）。avatar：口播头像区；subtitle：字幕区上沿 y；platformRight / platformBottom：9:16 平台按钮与文案区 */
+export const ZONES = { avatar: { x: 1500, y: 660, w: 420, h: 420 }, subtitle: { y: 860 }, platformRight: null, platformBottom: null };
+/** 当前风格（clip 时写入），组件里可以读 STYLE.aspect / STYLE.cardStyle / STYLE.chapterStyle / STYLE.crumb / STYLE.character / STYLE.paper / STYLE.headerStyle / STYLE.sketch 等 */
 export const STYLE = {
+  aspect: "16:9",
   crumb: "",
   character: null,
   characterRef: null,
@@ -39,6 +65,8 @@ export const STYLE = {
   paper: "plain",
   paperColor: "",
   headerStyle: "left-clean",
+  cardStyle: "sketch",
+  chapterStyle: null,
   sketch: { roughness: 1.0, radius: 10 },
 };
 
@@ -156,39 +184,51 @@ export function checkMark(parent, cx, cy, s, at, color = C.ok, w = 7) { return l
  *  - "bar"：顶部通栏细强调条 + 胶囊小标 + 左对齐大标题
  *  - "crumb"：左上灰字面包屑 + 左对齐大标题（系列栏目用）
  */
-export function header(S, title, at = 0.15, crumb = S.crumb ?? STYLE.crumb) {
-  const mode = STYLE.headerStyle ?? "left-clean";
+export function header(S, title, at = 0.15, crumb = S.crumb ?? STYLE.crumb, opts = {}) {
+  const mode = opts.headerStyle ?? STYLE.headerStyle ?? "left-clean";
+  const W = CANVAS.w, cx = W / 2, vert = CANVAS.isVertical;
+  const mx = opts.x ?? (vert ? 52 : 80);
+  const dy = opts.yOffset ?? (CANVAS.aspect === "9:16" ? 168 : vert ? 84 : 0);
+  const ts = opts.size ?? (vert ? 64 : 58);
+  const cs = vert ? 32 : 22;
   if (mode === "center") {
-    if (crumb) txt(S.svg, 960, 58, crumb, { size: 22, weight: 600, fill: C.ink2, anchor: "middle", at });
-    const t = txt(S.svg, 960, crumb ? 116 : 102, title, { size: 58, weight: 700, anchor: "middle", at: at + 0.12, a: "rise" });
+    if (crumb) txt(S.svg, cx, dy + (vert ? 46 : 54), crumb, { size: cs, weight: 700, fill: C.ink2, anchor: "middle", at });
+    const t = txt(S.svg, cx, dy + (crumb ? (vert ? 114 : 112) : 98), title, { size: ts, weight: 800, anchor: "middle", at: at + 0.12, a: "rise" });
     const g = grp(S.svg, at + 0.25, "pop");
-    el("rect", { x: 960 - 44, y: crumb ? 156 : 144, width: 88, height: 6, rx: 3, fill: C.accent }, g);
+    el("rect", { x: cx - 44, y: dy + (crumb ? (vert ? 162 : 152) : 144), width: 88, height: 6, rx: 3, fill: C.accent }, g);
     return t;
   }
   if (mode === "bar") {
-    const bar = grp(S.svg, at, "fade");
-    el("rect", { x: 0, y: 0, width: 1920, height: 10, fill: C.accent }, bar);
-    if (crumb) {
-      const bw = textW(crumb, 22) + 32;
-      const pill = grp(S.svg, at + 0.05, "fade");
-      box(pill, 80, 44, bw, 40, { fill: C.accentT, stroke: "none", rx: 20 });
-      txt(pill, 80 + bw / 2, 65, crumb, { size: 22, weight: 700, fill: C.accent });
+    if (!vert) {
+      const bar = grp(S.svg, at, "fade");
+      el("rect", { x: 0, y: 0, width: W, height: 10, fill: C.accent }, bar);
     }
-    return txt(S.svg, 80, crumb ? 138 : 114, title, { size: 58, weight: 700, anchor: "start", at: at + 0.15, a: "rise" });
+    if (crumb) {
+      const bw = textW(crumb, cs) + 36, bh = vert ? 48 : 40;
+      const pill = grp(S.svg, at + 0.05, "fade");
+      box(pill, mx, dy + 30, bw, bh, { fill: C.accentT, stroke: "none", rx: bh / 2, shadow: false });
+      txt(pill, mx + bw / 2, dy + 30 + bh / 2 + 1, crumb, { size: cs, weight: 700, fill: C.accent });
+    }
+    return txt(S.svg, mx, dy + (crumb ? (vert ? 132 : 138) : 108), title, { size: ts, weight: 800, anchor: "start", at: at + 0.15, a: "rise" });
   }
   if (mode === "crumb") {
-    if (crumb) txt(S.svg, 80, 66, crumb, { size: 26, weight: 500, fill: C.ink2, anchor: "start", at });
-    return txt(S.svg, 80, 142, title, { size: 60, weight: 700, anchor: "start", at: at + 0.15, a: "rise" });
+    if (crumb) txt(S.svg, mx, dy + 36, crumb, { size: vert ? 32 : 26, weight: 700, fill: vert ? C.accent : C.ink2, anchor: "start", at });
+    return txt(S.svg, mx, dy + (crumb ? (vert ? 106 : 142) : 96), title, { size: vert ? 66 : 60, weight: 800, anchor: "start", at: at + 0.15, a: "rise" });
   }
   // left-clean
   const g = grp(S.svg, at, "rise");
-  el("rect", { x: 80, y: 74, width: 8, height: 64, rx: 4, fill: C.accent }, g);
-  return txt(S.svg, 108, 108, title, { size: 58, weight: 700, anchor: "start", at: at + 0.1, a: "rise" });
+  el("rect", { x: mx, y: dy + (vert ? 64 : 68), width: 8, height: vert ? 66 : 64, rx: 4, fill: C.accent }, g);
+  return txt(S.svg, mx + 26, dy + (vert ? 98 : 102), title, { size: ts, weight: 800, anchor: "start", at: at + 0.1, a: "rise" });
 }
-/** 笔记风小卡：白底细边 / 灰底 / 彩底（圆角默认跟随 style.sketch.radius） */
-export function box(parent, x, y, w, h, { fill = "#fff", stroke = C.line, rx, sw = 2 } = {}) {
-  const r = rx ?? STYLE.sketch?.radius ?? 10;
-  return el("rect", { x, y, width: w, height: h, rx: r, fill, stroke, "stroke-width": sw }, parent);
+/** 笔记风小卡：支持 style.cardStyle = "sketch"（细边卡，默认）或 "soft"（纯白圆角 + 轻投影） */
+export function box(parent, x, y, w, h, { fill = "#fff", stroke, rx, sw = 2, shadow } = {}) {
+  const isSoft = STYLE.cardStyle === "soft";
+  const r = rx ?? (isSoft ? Math.max(14, STYLE.sketch?.radius ?? 14) : STYLE.sketch?.radius ?? 10);
+  const useShadow = shadow ?? (isSoft && fill === "#fff");
+  const st = stroke ?? (useShadow ? "rgba(47,46,43,0.06)" : C.line);
+  const attrs = { x, y, width: w, height: h, rx: r, fill, stroke: st, "stroke-width": useShadow ? 1 : sw };
+  if (useShadow) attrs.filter = "url(#soft-shadow)";
+  return el("rect", attrs, parent);
 }
 /** 关键词标签：(x,y) 是中心 */
 export function label(parent, x, y, s, at, { size = 28, fill = "#fff", color = C.ink, out, weight = 500 } = {}) {
@@ -313,24 +353,159 @@ export function levelBar(S, parent, x, y, w, h, keys, { at, out, color = C.green
   return g;
 }
 
-/* ───────── 章节进度条（长视频的贯穿元素） ─────────
- * chapterBar(S, { items, cur, done, at, lightAt, right, top, gap })
- *  items: ["浇水", "光照", "换盆"] 或 [{ icon: "💧", name: "浇水" }, …]
+/* ───────── 章节进度条（长视频的贯穿元素，支持三种样式） ─────────
+ * chapterBar(S, { items, style, cur, done, spans, at, lightAt, right, top, gap, pad, h, sfx })
+ *  style:
+ *    - "dots"  （横屏默认）：标题右侧手绘圆点节点，当前亮起、讲完打 ✓
+ *    - "pills" （竖屏默认）：顶部通栏等宽胶囊条（如「1 看来路 / 2 看主页 / 3 看内容」），支持当前格平滑填充进度
+ *    - "bar"   ：极简屏幕最顶边演进细条 + 分段模块名，最省竖屏顶部空间，随时间从左往右平滑推进
+ *  items: ["看土", "浇透", "倒水"] 或 [{ icon: "1", name: "看土" }, …]
  *  cur: 当前第几章（从 1 开始），lightAt 秒亮起；0 = 都不亮
- *  done: 已讲完的章节（默认 cur 之前的全部），开场就带 ✓
- *  默认放在标题右侧：右边缘 x=1840，上沿 y=34（整体高约 110，不进 y≥180 的内容区）
- * 返回 { g, nodes:[{x,y,fx}], light(k,t), check(k,t) }：fx 是每个节点的外层组，可以 anim(fx,[["shake",t,.5]])
+ *  done: 已讲完的章节（默认 cur 之前的全部）
+ *  spans: 可选，[[t0,t1], …] 指定每一章的平滑演进时间段（pills / bar 模式下自动随时间平滑填充）
+ * 返回 { g, nodes, light(k,t), check(k,t), progress(k,t0,t1) }
  */
-export function chapterBar(S, { items, cur = 1, done, at = 0.3, lightAt, right = 1840, top = 34, gap = 150, sfx = true } = {}) {
+export function chapterBar(S, { items, style: mode, cur = 1, done, spans, at = 0.3, lightAt, right, top, gap, pad, h, sfx = true } = {}) {
   const its = items.map((it) => (typeof it === "string" ? { name: it } : it));
+  const n = its.length;
   done = done ?? its.map((_, i) => i + 1).filter((k) => k < cur);
+  const kind = mode ?? STYLE.chapterStyle ?? (CANVAS.isVertical ? "pills" : "dots");
   const root = grp(S.svg, at, "fade");
-  const n = its.length, R = 26, xs = its.map((_, i) => right - 60 - (n - 1 - i) * gap), cy = top + R + 4;
+
+  /* ── 样式 2：顶部通栏胶囊条（pills） ── */
+  if (kind === "pills") {
+    const P = pad ?? (CANVAS.isVertical ? 32 : 80);
+    const T = top ?? (CANVAS.aspect === "9:16" ? 112 : 24);
+    const H = h ?? (CANVAS.isVertical ? 46 : 42);
+    const G = gap ?? 12;
+    const pw = (CANVAS.w - P * 2 - G * (n - 1)) / n;
+    const rx = H / 2;
+    const fz = Math.min(CANVAS.isVertical ? 24 : 22, Math.floor((pw - 24) / Math.max(4, Math.max(...its.map((it) => (it.label ?? `${it.icon ?? ""} ${it.name}`).length)))));
+    const fillRects = [];
+    const nodes = its.map((it, i) => {
+      const x = P + i * (pw + G), fx = el("g", {}, root);
+      const cid = "pillc" + UID++;
+      const cp = el("clipPath", { id: cid }, fx);
+      el("rect", { x, y: T, width: pw, height: H, rx }, cp);
+      el("rect", { x, y: T, width: pw, height: H, rx, fill: "rgba(47,46,43,0.42)" }, fx);
+      const prog = el("rect", { x, y: T, width: done.includes(i + 1) ? pw : 0, height: H, fill: C.accent, "clip-path": `url(#${cid})` }, fx);
+      const labelStr = it.label ?? (it.icon ? `${it.icon} ${it.name}` : `${i + 1} ${it.name}`);
+      txt(fx, x + pw / 2, T + H / 2 + 1, labelStr, { size: Math.max(18, fz), weight: 700, fill: "#fff" });
+      fillRects.push(prog);
+      return { x: x + pw / 2, y: T + H / 2, w: pw, h: H, fx };
+    });
+    const state = its.map((_, i) => ({
+      doneAt: done.includes(i + 1) ? -Infinity : Infinity,
+      litAt: Infinity,
+      span: spans?.[i] ?? null,
+    }));
+    onFrame(S, (t) => {
+      for (let i = 0; i < n; i++) {
+        const st = state[i];
+        let frac = 0;
+        if (t >= st.doneAt) frac = 1;
+        else if (st.span) {
+          const [t0, t1] = st.span;
+          frac = t < t0 ? 0 : t >= t1 ? 1 : cl((t - t0) / Math.max(1e-6, t1 - t0));
+        } else if (t >= st.litAt) {
+          frac = cl((t - st.litAt) / 0.35);
+        }
+        fillRects[i].setAttribute("width", (pw * frac).toFixed(2));
+      }
+    });
+    const api = {
+      g: root, nodes,
+      light(k, t) {
+        if (state[k - 1]) state[k - 1].litAt = Math.min(state[k - 1].litAt, t);
+        if (sfx && t > 0) S.cue(t, "ding");
+        return api;
+      },
+      check(k, t) {
+        if (state[k - 1]) state[k - 1].doneAt = Math.min(state[k - 1].doneAt, t);
+        if (sfx && t > 0) S.cue(t, "check");
+        return api;
+      },
+      progress(k, t0, t1) {
+        if (state[k - 1]) state[k - 1].span = [t0, t1];
+        return api;
+      },
+    };
+    if (cur && !spans?.[cur - 1]) api.light(cur, lightAt ?? at);
+    return api;
+  }
+
+  /* ── 样式 3：屏幕最顶边演进进度条（bar） ── */
+  if (kind === "bar") {
+    const P = pad ?? (CANVAS.isVertical ? 32 : 80);
+    const T = top ?? (CANVAS.aspect === "9:16" ? 112 : 18);
+    const W = CANVAS.w - P * 2;
+    const TH = h ?? 10;
+    const segW = W / n;
+    el("rect", { x: P, y: T, width: W, height: TH, rx: TH / 2, fill: "rgba(47,46,43,0.12)" }, root);
+    const fillBar = el("rect", { x: P, y: T, width: 0, height: TH, rx: TH / 2, fill: C.accent }, root);
+    for (let i = 1; i < n; i++) el("line", { x1: P + i * segW, y1: T, x2: P + i * segW, y2: T + TH, stroke: C.bg, "stroke-width": 3 }, root);
+    const labels = [];
+    const nodes = its.map((it, i) => {
+      const cx = P + (i + 0.5) * segW, fx = el("g", {}, root);
+      const labelStr = it.label ?? (it.icon ? `${it.icon} ${it.name}` : `${i + 1} ${it.name}`);
+      const te = txt(fx, cx, T + TH + 24, labelStr, { size: CANVAS.isVertical ? 22 : 20, weight: 600, fill: C.ink3 });
+      labels.push(te);
+      return { x: cx, y: T + TH / 2, fx };
+    });
+    const state = its.map((_, i) => ({
+      doneAt: done.includes(i + 1) ? -Infinity : Infinity,
+      litAt: Infinity,
+      span: spans?.[i] ?? null,
+    }));
+    onFrame(S, (t) => {
+      let totalFrac = 0;
+      for (let i = 0; i < n; i++) {
+        const st = state[i];
+        let segFrac = 0, active = false, isDone = t >= st.doneAt;
+        if (isDone) segFrac = 1;
+        else if (st.span) {
+          const [t0, t1] = st.span;
+          if (t >= t0) { segFrac = cl((t - t0) / Math.max(1e-6, t1 - t0)); active = t < t1; isDone = t >= t1; }
+        } else if (t >= st.litAt) {
+          segFrac = 1; active = true;
+        }
+        totalFrac = Math.max(totalFrac, (i + segFrac) / n);
+        labels[i].setAttribute("fill", active ? C.accent : isDone ? C.ink2 : C.ink3);
+        labels[i].setAttribute("font-weight", active ? "800" : isDone ? "700" : "500");
+      }
+      fillBar.setAttribute("width", (W * cl(totalFrac)).toFixed(2));
+    });
+    const api = {
+      g: root, nodes,
+      light(k, t) {
+        if (state[k - 1]) state[k - 1].litAt = Math.min(state[k - 1].litAt, t);
+        if (sfx && t > 0) S.cue(t, "ding");
+        return api;
+      },
+      check(k, t) {
+        if (state[k - 1]) state[k - 1].doneAt = Math.min(state[k - 1].doneAt, t);
+        if (sfx && t > 0) S.cue(t, "check");
+        return api;
+      },
+      progress(k, t0, t1) {
+        if (state[k - 1]) state[k - 1].span = [t0, t1];
+        return api;
+      },
+    };
+    if (cur && !spans?.[cur - 1]) api.light(cur, lightAt ?? at);
+    return api;
+  }
+
+  /* ── 样式 1：原有手绘圆点式（dots，横屏默认） ── */
+  const RGT = right ?? (CANVAS.w - 80);
+  const TOP = top ?? 34;
+  const GAP = gap ?? 150;
+  const R = 26, xs = its.map((_, i) => RGT - 60 - (n - 1 - i) * GAP), cy = TOP + R + 4;
   for (let i = 0; i < n - 1; i++) el("path", { d: `M${xs[i] + R + 10} ${cy} L${xs[i + 1] - R - 10} ${cy}`, stroke: C.ink3, "stroke-width": 3, "stroke-dasharray": "4 9", "stroke-linecap": "round", fill: "none" }, root);
   function token(p, i, { fill = "#fff", stroke = C.ink3, num = C.ink3, lab = C.ink3, op = 1, mark }) {
     const x = xs[i], g = el("g", { opacity: op }, p);
     shape(g, "circle", [x, cy, R * 2], { fill, stroke, w: 3, r: 0.8 });
-    txt(g, x, cy + 1, mark ?? its[i].icon ?? String(i + 1), { size: mark ? 28 : its[i].icon ? 26 : 26, weight: 800, fill: num, family: its[i].icon && !mark ? FONT : MONO });
+    txt(g, x, cy + 1, mark ?? its[i].icon ?? String(i + 1), { size: mark ? 28 : 26, weight: 800, fill: num, family: its[i].icon && !mark ? FONT : MONO });
     txt(g, x, cy + R + 26, its[i].name, { size: 22, weight: 700, fill: lab });
     return g;
   }
@@ -355,6 +530,7 @@ export function chapterBar(S, { items, cur = 1, done, at = 0.3, lightAt, right =
       if (sfx) S.cue(t, "check");
       return api;
     },
+    progress(k, t0) { return api.light(k, t0); },
   };
   if (cur) api.light(cur, lightAt ?? at + 0.5);
   return api;
@@ -388,32 +564,57 @@ function part(parent, p) {
   else g.innerHTML = p;
   return g;
 }
+function drawBulb(parent, cx, cy, k = 1) {
+  const g = el("g", {}, parent);
+  el("circle", { cx, cy: cy - 10 * k, r: 16 * k, fill: "#FDE68A", stroke: C.ink, "stroke-width": 2.6 * k }, g);
+  el("path", { d: `M${cx - 8 * k} ${cy + 2 * k} L${cx + 8 * k} ${cy + 2 * k} L${cx + 6 * k} ${cy + 10 * k} L${cx - 6 * k} ${cy + 10 * k} Z`, fill: "#E5E3DD", stroke: C.ink, "stroke-width": 2.2 * k, "stroke-linejoin": "round" }, g);
+  [[-26, -12, -34, -14], [-18, -30, -24, -37], [0, -34, 0, -43], [18, -30, 24, -37], [26, -12, 34, -14]].forEach(([x1, y1, x2, y2]) =>
+    el("line", { x1: cx + x1 * k, y1: cy + y1 * k, x2: cx + x2 * k, y2: cy + y2 * k, stroke: C.highlight, "stroke-width": 3 * k, "stroke-linecap": "round" }, g));
+  return g;
+}
 export function character(S, { keys, acts = [], hops = [], show = [0], steps = true, look, scale = 1, note = true }) {
   const L = look ?? STYLE.character;
-  if (!L || !L.parts || !L.parts.body) throw new Error("character(): 当前 style.js 没有配置小角色（character 为 null）。如果走纯图文模式请不要调用 character()；需要角色请在 style.js 里指向你的角色文件。");
-  const W = L.w ?? 96, H = L.h ?? 96, P = L.parts, k = W / 96;
+  const isSprites = L && L.type === "sprites";
+  if (!L || (!isSprites && (!L.parts || !L.parts.body)) || (isSprites && (!L.poses || !L.poses.idle))) {
+    throw new Error("character(): 当前 style.js 没有配置有效的小角色（character 为 null，或贴图角色缺少 poses.idle）。纯图文模式请不要调用 character()；需要角色请在 style.js 里指向你的角色文件。");
+  }
+  const W = L.w ?? (isSprites ? 180 : 96), H = L.h ?? (isSprites ? 210 : 96), k = W / 96;
   const root = el("g", { opacity: 0 }, S.svg);
   const flip = el("g", {}, root);
-  const legA = part(flip, P.legsA), legB = part(flip, P.legsB), legSit = part(flip, P.legsSit);
-  part(flip, P.body);
-  const eyesOpen = part(flip, P.eyes), eyesShut = part(flip, P.eyesClosed);
-  const mouth = part(flip, P.mouth), smile = part(flip, P.smile);
-  const armIdle = part(flip, P.armsIdle);
-  const armScratch = part(flip, P.armScratch), armPoint = part(flip, P.armPoint);
-  const armsUp = part(flip, P.armsUp), armsCarry = part(flip, P.armsCarry);
+  let legA, legB, legSit, eyesOpen, eyesShut, mouth, smile, armIdle, armScratch, armPoint, armsUp, armsCarry;
+  const spriteImgs = {};
+  if (isSprites) {
+    const urls = L._urls ?? L.poses;
+    for (const [poseName, href] of Object.entries(urls)) {
+      if (!href) continue;
+      spriteImgs[poseName] = el("image", { href, x: 0, y: 0, width: W, height: H, preserveAspectRatio: "xMidYMax meet", style: "display:none" }, flip);
+    }
+  } else {
+    const P = L.parts;
+    legA = part(flip, P.legsA); legB = part(flip, P.legsB); legSit = part(flip, P.legsSit);
+    part(flip, P.body);
+    eyesOpen = part(flip, P.eyes); eyesShut = part(flip, P.eyesClosed);
+    mouth = part(flip, P.mouth); smile = part(flip, P.smile);
+    armIdle = part(flip, P.armsIdle);
+    armScratch = part(flip, P.armScratch); armPoint = part(flip, P.armPoint);
+    armsUp = part(flip, P.armsUp); armsCarry = part(flip, P.armsCarry);
+  }
   const fx = { family: FONT, anchor: "middle" };
-  const q = txt(root, W / 2 + 34 * k, -26 * k, "?", { size: 52 * k, weight: 800, fill: C.orange, ...fx });
-  const spark = txt(root, W / 2, -30 * k, "", { size: 32 * k, weight: 700, fill: C.orange, ...fx });
+  const fxK = isSprites ? Math.max(1, W / 130) : k;
+  const q = txt(root, W / 2 + 34 * fxK, -26 * fxK, "?", { size: 52 * fxK, weight: 800, fill: C.orange, ...fx });
+  const spark = txt(root, W / 2, -30 * fxK, "", { size: 32 * fxK, weight: 700, fill: C.orange, ...fx });
+  const bulb = drawBulb(root, W / 2, -26 * fxK, fxK);
   const zz = el("g", {}, root);
-  txt(zz, W / 2 + 24 * k, -20 * k, "z", { size: 24 * k, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
-  txt(zz, W / 2 + 44 * k, -38 * k, "Z", { size: 34 * k, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
+  txt(zz, W / 2 + 24 * fxK, -20 * fxK, "z", { size: 24 * fxK, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
+  txt(zz, W / 2 + 44 * fxK, -38 * fxK, "Z", { size: 34 * fxK, weight: 800, fill: C.blue, family: MONO, anchor: "middle" });
   if (L.note && note) {
     const ng = el("g", {}, root);
     el("path", { d: `M${W + 6} ${H * 0.25} L${W + 26} ${H * 0.1}`, stroke: C.ink3, "stroke-width": 2, "stroke-dasharray": "4 5", fill: "none" }, ng);
     txt(ng, W + 30, H * 0.05, L.note, { size: 20, weight: 600, fill: C.ink2, anchor: "start" });
   }
   const show_ = (e, v) => e && (e.style.display = v ? "" : "none");
-  const sitDrop = L.sitDrop ?? H * 0.12;
+  const sitDrop = L.sitDrop ?? (isSprites ? 0 : H * 0.12);
+  const flipDef = L.flipDefault ?? 1;
 
   if (steps) keys.forEach((kk, i) => { if (i && (kk.via ?? "walk") === "walk" && !Array.isArray(kk.via)) for (let t = kk.t[0]; t < kk.t[1] - 0.03; t += 0.17) S.cue(t, "step"); });
 
@@ -446,28 +647,36 @@ export function character(S, { keys, acts = [], hops = [], show = [0], steps = t
       for (const [h0, s] of hops) { const u = (t - h0) / 0.34; if (u >= 0 && u <= 1) hop = Math.sin(Math.PI * u) * 22; if (t >= h0 && t < h0 + 0.75 && s) sp = s; }
       const bob = p.moving ? -Math.abs(Math.sin(t * 14)) * 4 : 0;
       const sit = st.pose === "sit" ? sitDrop : 0;
-      root.setAttribute("transform", `translate(${p.x.toFixed(2)} ${(p.y + bob - hop - p.lift + sit * scale).toFixed(2)}) scale(${(sc * scale).toFixed(4)}) translate(${-W / 2} ${-H})`);
+      const cheerBob = isSprites && st.pose === "cheer" ? -Math.abs(Math.sin(t * 9)) * 6 : 0;
+      const tilt = isSprites && st.pose === "scratch" ? Math.sin(t * 6) * 2.5 : 0;
+      root.setAttribute("transform", `translate(${p.x.toFixed(2)} ${(p.y + bob + cheerBob - hop - p.lift + sit * scale).toFixed(2)}) rotate(${tilt.toFixed(2)}) scale(${(sc * scale).toFixed(4)}) translate(${-W / 2} ${-H})`);
       const face = st.face ?? p.face;
-      flip.setAttribute("transform", face < 0 ? `translate(${W} 0) scale(-1 1)` : "");
-      const step = Math.floor(t * 8) % 2 === 0;
-      const sitting = st.pose === "sit";
-      show_(legA, !sitting && (!p.moving || step || !legB)); show_(legB, !sitting && p.moving && !step);
-      show_(legSit, sitting);
-      const blink = st.sleepy || t % 3.2 > 3.05;
-      show_(eyesOpen, !blink || !eyesShut); show_(eyesShut, blink);
+      flip.setAttribute("transform", face * flipDef < 0 ? `translate(${W} 0) scale(-1 1)` : "");
+      if (isSprites) {
+        const want = st.pose && spriteImgs[st.pose] ? st.pose : "idle";
+        for (const [nm, im] of Object.entries(spriteImgs)) show_(im, nm === want);
+      } else {
+        const step = Math.floor(t * 8) % 2 === 0;
+        const sitting = st.pose === "sit";
+        show_(legA, !sitting && (!p.moving || step || !legB)); show_(legB, !sitting && p.moving && !step);
+        show_(legSit, sitting);
+        const blink = st.sleepy || t % 3.2 > 3.05;
+        show_(eyesOpen, !blink || !eyesShut); show_(eyesShut, blink);
+        const happy = st.happy || !!sp || st.pose === "cheer" || st.pose === "idea";
+        show_(smile, happy || !mouth); show_(mouth, !happy || !smile);
+        const anyArm = ["scratch", "point", "cheer", "carry"].includes(st.pose);
+        show_(armIdle, !anyArm);
+        show_(armScratch, st.pose === "scratch");
+        if (st.pose === "scratch" && armScratch) armScratch.setAttribute("transform", `translate(0 ${Math.floor(t * 6) % 2 ? 0 : -5 * k})`);
+        show_(armPoint, st.pose === "point");
+        show_(armsUp, st.pose === "cheer");
+        if (st.pose === "cheer" && armsUp) armsUp.setAttribute("transform", `translate(0 ${Math.floor(t * 5) % 2 ? 0 : -5 * k})`);
+        show_(armsCarry, st.pose === "carry");
+      }
       show_(zz, !!st.zz);
       if (st.zz) { const u = (t % 1.6) / 1.6; zz.setAttribute("transform", `translate(${u * 14} ${-u * 30})`); zz.setAttribute("opacity", Math.min(1, u * 4, (1 - u) * 3)); }
-      const happy = st.happy || !!sp || st.pose === "cheer";
-      show_(smile, happy || !mouth); show_(mouth, !happy || !smile);
-      const anyArm = ["scratch", "point", "cheer", "carry"].includes(st.pose);
-      show_(armIdle, !anyArm);
-      show_(armScratch, st.pose === "scratch");
-      if (st.pose === "scratch" && armScratch) armScratch.setAttribute("transform", `translate(0 ${Math.floor(t * 6) % 2 ? 0 : -5 * k})`);
-      show_(armPoint, st.pose === "point");
-      show_(armsUp, st.pose === "cheer");
-      if (st.pose === "cheer" && armsUp) armsUp.setAttribute("transform", `translate(0 ${Math.floor(t * 5) % 2 ? 0 : -5 * k})`);
-      show_(armsCarry, st.pose === "carry");
-      show_(q, st.pose === "scratch" || st.q);
+      show_(bulb, !!(st.bulb || st.pose === "idea"));
+      show_(q, (st.pose === "scratch" && !st.noQ) || !!st.q);
       show_(spark, !!sp); if (sp) spark.textContent = sp;
     },
   };
@@ -623,17 +832,36 @@ async function renderAudio(cues, dur) {
  *  crumb: 这一段单独换顶部小字（不填用 style.crumb）；assets: 要预加载的图片路径数组
  *  ?render=1 时只出画面（给渲染脚本用）；?zones=1 时把留白区虚线框也画出来（抽帧检查用）
  */
-/** 读角色定义：null / "none" = 无角色纯图文模式；"placeholder" = 引擎自带占位角色；对象 = 直接使用；其他字符串 = 相对 style.js 的模块路径 */
+/** 读角色定义：null / "none" = 无角色纯图文模式；"placeholder" = 引擎自带占位角色；对象 = 直接使用（含 type:"sprites" 贴图包）；其他字符串 = 相对 style.js 的模块路径 */
 export async function loadCharacter(ref, base = document.baseURI) {
   if (!ref || ref === "none") return null;
-  if (typeof ref === "object") return ref;
-  const url = ref === "placeholder" ? new URL("./characters/placeholder.js", import.meta.url) : new URL(ref, base);
-  return (await import(url.href)).default;
+  let L, charBase = base;
+  if (typeof ref === "object") {
+    L = { ...ref };
+    charBase = L.base ?? base;
+  } else {
+    const url = ref === "placeholder" ? new URL("./characters/placeholder.js", import.meta.url) : new URL(ref, base);
+    L = { ...(await import(url.href)).default };
+    charBase = L.base ?? url.href;
+  }
+  if (L.type === "sprites" && L.poses) {
+    L._urls = {};
+    for (const [k, u] of Object.entries(L.poses)) {
+      if (u) L._urls[k] = new URL(u, charBase).href;
+    }
+    L._allUrls = Object.values(L._urls);
+  }
+  return L;
 }
-function addPaper(svg, paper, color) {
+function addDefs(svg) {
+  const defs = el("defs", {}, svg);
+  const f = el("filter", { id: "soft-shadow", x: "-10%", y: "-10%", width: "120%", height: "130%" }, defs);
+  el("feDropShadow", { dx: 0, dy: 6, stdDeviation: 10, "flood-color": "#2F2E2B", "flood-opacity": "0.08" }, f);
+  return defs;
+}
+function addPaper(svg, defs, paper, color) {
   if (!paper || paper === "plain") return;
   const pc = color || "rgba(47,46,43,0.11)";
-  const defs = el("defs", {}, svg);
   if (paper === "dots") {
     const pat = el("pattern", { id: "bg-paper", width: 36, height: 36, patternUnits: "userSpaceOnUse" }, defs);
     el("circle", { cx: 18, cy: 18, r: 1.5, fill: pc }, pat);
@@ -644,9 +872,18 @@ function addPaper(svg, paper, color) {
     const pat = el("pattern", { id: "bg-paper", width: 48, height: 48, patternUnits: "userSpaceOnUse" }, defs);
     el("line", { x1: 0, y1: 47.5, x2: 48, y2: 47.5, stroke: pc, "stroke-width": 1 }, pat);
   }
-  el("rect", { width: 1920, height: 1080, fill: "url(#bg-paper)" }, svg);
+  el("rect", { width: CANVAS.w, height: CANVAS.h, fill: "url(#bg-paper)" }, svg);
 }
 async function applyStyle(style = {}) {
+  const aspect = style.aspect && ASPECTS[style.aspect] ? style.aspect : "16:9";
+  const preset = ASPECTS[aspect];
+  CANVAS.w = preset.w; CANVAS.h = preset.h; CANVAS.aspect = aspect; CANVAS.isVertical = preset.h > preset.w;
+  CANVAS.safe = { ...preset.safe };
+  ZONES.avatar = preset.zones.avatar ? { ...preset.zones.avatar } : null;
+  ZONES.subtitle = preset.zones.subtitle ? { ...preset.zones.subtitle } : null;
+  ZONES.platformRight = preset.zones.platformRight ? { ...preset.zones.platformRight } : null;
+  ZONES.platformBottom = preset.zones.platformBottom ? { ...preset.zones.platformBottom } : null;
+
   const cols = style.colors ?? {};
   Object.assign(C, cols);
   if (cols.red && !cols.danger) C.danger = cols.red;
@@ -657,15 +894,20 @@ async function applyStyle(style = {}) {
   if (style.font) FONT = style.font;
   if (style.mono) MONO = style.mono;
   if (style.zones) {
-    if ("avatar" in style.zones) ZONES.avatar = style.zones.avatar ? { ...ZONES.avatar, ...style.zones.avatar } : null;
-    if ("subtitle" in style.zones) ZONES.subtitle = style.zones.subtitle ? { ...ZONES.subtitle, ...style.zones.subtitle } : null;
+    if ("avatar" in style.zones) ZONES.avatar = style.zones.avatar ? { ...(ZONES.avatar ?? {}), ...style.zones.avatar } : null;
+    if ("subtitle" in style.zones) ZONES.subtitle = style.zones.subtitle ? { ...(ZONES.subtitle ?? {}), ...style.zones.subtitle } : null;
+    if ("platformRight" in style.zones) ZONES.platformRight = style.zones.platformRight ? { ...(ZONES.platformRight ?? {}), ...style.zones.platformRight } : null;
+    if ("platformBottom" in style.zones) ZONES.platformBottom = style.zones.platformBottom ? { ...(ZONES.platformBottom ?? {}), ...style.zones.platformBottom } : null;
   }
+  STYLE.aspect = aspect;
   STYLE.crumb = style.crumb ?? "";
   STYLE.name = style.name ?? "";
   STYLE.configured = style.configured !== false;
   STYLE.paper = style.paper ?? "plain";
   STYLE.paperColor = style.paperColor ?? "";
   STYLE.headerStyle = style.headerStyle ?? "left-clean";
+  STYLE.cardStyle = style.cardStyle ?? "sketch";
+  STYLE.chapterStyle = style.chapterStyle ?? null;
   STYLE.sketch = { roughness: 1.0, radius: 10, ...(style.sketch ?? {}) };
   if (typeof style.sfxGain === "number") SFX_GAIN = style.sfxGain;
   const charRef = "character" in style ? style.character : "placeholder";
@@ -682,23 +924,30 @@ export async function clip(opts) {
   }
 }
 async function clip_({ style, title, sub = "", dur, build, crumb, assets = [] }) {
-  const qs = new URLSearchParams(location.search), render = qs.has("render");
+  const qs = new URLSearchParams(location.search), render = qs.has("render"), transparent = qs.has("transparent");
   await applyStyle(style);
+  const W = CANVAS.w, H = CANVAS.h;
   document.title = title;
-  document.body.className = render ? "render" : "preview";
-  if (render) document.body.style.background = C.bg;
+  document.body.className = render ? (transparent ? "render transparent" : "render") : "preview";
+  if (render) document.body.style.background = transparent ? "transparent" : C.bg;
   for (const f of style?.fonts ?? []) { try { const ff = new FontFace(f.family, `url(${new URL(f.url, style.base ?? document.baseURI).href})`, { weight: f.weight ?? "100 900" }); document.fonts.add(await ff.load()); } catch (e) { console.warn("字体加载失败", f, e); } }
   await document.fonts.load('600 40px "Noto Sans SC"'); await document.fonts.load('500 30px "Geist Mono"'); await document.fonts.load('600 30px "Geist"');
   await document.fonts.ready;
-  if (assets.length) await preload(assets);
+  const allAssets = [...assets, ...(STYLE.character?._allUrls ?? [])];
+  if (allAssets.length) await preload(allAssets);
 
-  const stage = document.createElement("div"); stage.id = "stage"; stage.style.background = C.bg;
-  const svg = el("svg", { viewBox: "0 0 1920 1080", width: 1920, height: 1080 }, stage);
-  el("rect", { width: 1920, height: 1080, fill: C.bg }, svg);
-  addPaper(svg, STYLE.paper, STYLE.paperColor);
+  const stage = document.createElement("div"); stage.id = "stage";
+  stage.style.width = `${W}px`; stage.style.height = `${H}px`;
+  stage.style.background = transparent ? "transparent" : C.bg;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H }, stage);
+  const defs = addDefs(svg);
+  if (!transparent) {
+    el("rect", { width: W, height: H, fill: C.bg }, svg);
+    addPaper(svg, defs, STYLE.paper, STYLE.paperColor);
+  }
   document.body.append(stage);   // 先挂上页面，build 里才能量字宽
   const cues = [];
-  const S = { svg, frames: [], actors: [], crumb, top: [], under: [], cue: (t, n, d) => cues.push([t, n, d]) };
+  const S = { svg, w: W, h: H, dur, frames: [], actors: [], crumb, top: [], under: [], cue: (t, n, d) => cues.push([t, n, d]) };
   await build(S);
   // under 里的层（地洞背面）挪到所有角色下面，top 里的层（地洞前沿）挪到最上面
   const firstA = S.actors[0]?.root;
@@ -707,16 +956,25 @@ async function clip_({ style, title, sub = "", dur, build, crumb, assets = [] })
   cues.sort((a, b) => a[0] - b[0]);
 
   // 留白区虚线框：预览里点按钮显示；?render=1 时永远不画（?zones=1 抽帧检查时可以画出来）
-  const Z = ZONES, A = Z.avatar;
+  const Z = ZONES, A = Z.avatar, PR = Z.platformRight, PB = Z.platformBottom;
   const zone = el("g", { style: "display:none" }, svg);
   if (Z.subtitle) {
-    el("rect", { x: 0, y: Z.subtitle.y, width: 1920, height: 1080 - Z.subtitle.y, fill: "rgba(217,115,13,0.06)" }, zone);
-    el("rect", { x: 3, y: Z.subtitle.y + 3, width: 1914, height: 1080 - Z.subtitle.y - 6, fill: "none", stroke: C.orange, "stroke-width": 4, "stroke-dasharray": "14 12" }, zone);
+    el("rect", { x: 0, y: Z.subtitle.y, width: W, height: H - Z.subtitle.y, fill: "rgba(217,115,13,0.06)" }, zone);
+    el("rect", { x: 3, y: Z.subtitle.y + 3, width: W - 6, height: H - Z.subtitle.y - 6, fill: "none", stroke: C.orange, "stroke-width": 4, "stroke-dasharray": "14 12" }, zone);
     txt(zone, 24, Z.subtitle.y + 36, "字幕区", { size: 24, fill: C.orange, anchor: "start" });
+  }
+  if (PB && (!Z.subtitle || PB.y < Z.subtitle.y)) {
+    el("rect", { x: 0, y: PB.y, width: W, height: H - PB.y, fill: "rgba(201,74,74,0.05)" }, zone);
+    el("rect", { x: 3, y: PB.y + 3, width: W - 6, height: H - PB.y - 6, fill: "none", stroke: C.red, "stroke-width": 3, "stroke-dasharray": "10 10" }, zone);
+    txt(zone, 24, PB.y + 32, "底部平台文案区", { size: 22, fill: C.red, anchor: "start" });
+  }
+  if (PR && PR.w > 0 && PR.h > 0) {
+    el("rect", { x: PR.x, y: PR.y, width: PR.w, height: PR.h, fill: "rgba(201,74,74,0.06)", stroke: C.red, "stroke-width": 3, "stroke-dasharray": "10 10" }, zone);
+    txt(zone, PR.x + PR.w / 2, PR.y + PR.h / 2, "平台按钮", { size: 22, fill: C.red });
   }
   if (A && A.w > 0 && A.h > 0) {
     el("rect", { x: A.x, y: A.y, width: A.w, height: A.h, fill: "rgba(47,128,237,0.05)", stroke: C.blue, "stroke-width": 4, "stroke-dasharray": "14 12" }, zone);
-    txt(zone, A.x + A.w / 2, A.y + A.h / 2 - 10, "口播头像区", { size: 30, fill: C.blue });
+    txt(zone, A.x + A.w / 2, A.y + A.h / 2 - 10, "口播头像区", { size: CANVAS.isVertical ? 26 : 30, fill: C.blue });
   }
   if (render && qs.has("zones")) zone.style.display = "";
 
@@ -727,6 +985,9 @@ async function clip_({ style, title, sub = "", dur, build, crumb, assets = [] })
   const isPlaceholderCharacter = S.actors.length > 0 && S.actors.some((a) => a.look?.name === "占位小方块" || STYLE.characterRef === "placeholder");
   window.CLIP = {
     dur,
+    w: W,
+    h: H,
+    aspect: CANVAS.aspect,
     seek,
     renderAudio: () => renderAudio(cues, dur),
     cues,
@@ -741,14 +1002,16 @@ async function clip_({ style, title, sub = "", dur, build, crumb, assets = [] })
   if (render) { seek(0); window.CLIP.ready = true; return; }
 
   // 预览界面
-  const wrap = document.createElement("div"); wrap.className = "wrap";
+  const wrap = document.createElement("div"); wrap.className = CANVAS.isVertical ? "wrap vertical" : "wrap";
   wrap.innerHTML = `<h1 class="ttl"></h1><p class="sub"></p><div class="frame"></div>
   <div class="bar"><button id="play">▶ 播放（带音效）</button><input id="scrub" type="range" min="0" max="${dur}" step="0.01" value="0"><span class="time" id="time"></span>
   <button id="zone">◯ 显示留白区</button><button id="mute">🔊 音效开</button></div>`;
   wrap.querySelector(".ttl").textContent = title; wrap.querySelector(".sub").textContent = sub;
   document.body.append(wrap);
-  const frame = wrap.querySelector(".frame"); frame.append(stage);
-  const fit = () => (stage.style.transform = `scale(${frame.clientWidth / 1920})`);
+  const frame = wrap.querySelector(".frame");
+  frame.style.aspectRatio = `${W} / ${H}`;
+  frame.append(stage);
+  const fit = () => (stage.style.transform = `scale(${frame.clientWidth / W})`);
   new ResizeObserver(fit).observe(frame); fit();
   const $ = (id) => wrap.querySelector("#" + id);
   let t = 0, playing = false, t0 = 0, p0 = 0, sound = true, live = null;

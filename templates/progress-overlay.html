@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>顶部贯穿进度条（透明覆盖层）</title>
+<link rel="stylesheet" href="../engine/engine.css">
+</head>
+<body>
+<script type="module">
+/* 可选工具：单独导出一整条「透明底顶部进度条」，放到剪映 / Final Cut 最上层轨道，
+ * 这样在真人 A-roll 和 B-roll 之间来回切时，顶部的章节进度条全程不断档。
+ *
+ * 导出命令（自动生成带 Alpha 透明通道的 ProRes 4444 .mov）：
+ *   node scripts/render.mjs clips/_进度条透明覆盖.html --alpha
+ *
+ * 只需要改下面的 dur（全片总秒数）、items（章节名）和 spans（每章在全片里的起止秒数）。
+ */
+import { clip, STYLE, chapterBar } from "../engine/engine.js";
+import style from "../style.js";
+
+clip({
+  style,
+  title: "顶部贯穿进度条（透明覆盖层）",
+  sub: "用 --alpha 导出透明底 .mov，直接叠在剪辑最上层轨道，A-roll / B-roll 全程不断档",
+  dur: 18,
+  build(S) {
+    chapterBar(S, {
+      items: ["看问题", "拆方法", "给结论"],
+      style: STYLE.chapterStyle ?? "pills",   // 可改成 "bar"（极简顶边细进度条）
+      cur: 0,
+      at: 0,
+      sfx: false,
+      spans: [
+        [0, 6],     // 第 1 章：0–6 秒平滑推进
+        [6, 12],    // 第 2 章：6–12 秒平滑推进
+        [12, 18],   // 第 3 章：12–18 秒平滑推进
+      ],
+    });
+  },
+});
+</script>
+</body>
+</html>

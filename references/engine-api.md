@@ -1,7 +1,7 @@
 # 引擎 API 速查
 
 引擎文件：`engine/engine.js`（样式 `engine/engine.css`，手绘线 `engine/vendor/rough.esm.js`，字体 `engine/fonts/`）。
-画布 1920×1080（16:9 横屏），坐标原点在左上角。所有时间单位都是**秒**（片段内时间）。
+支持三档画幅：`16:9`（1920×1080，默认）、`3:4`（1080×1440，小红书竖屏）、`9:16`（1080×1920，全屏竖屏），坐标原点在左上角。所有时间单位都是**秒**（片段内时间）。
 
 ---
 
@@ -30,7 +30,7 @@ clip({
 ```
 
 - 文件放在 `clips/`，命名「两位编号_关键词.html」，比如 `03_第一件事.html`。
-- `?render=1`：只出画面（渲染脚本用）。`?render=1&zones=1`：同时画出留白区虚线框（抽帧检查用）。
+- `?render=1`：只出画面（渲染脚本用）。`?render=1&zones=1`：同时画出留白区虚线框（抽帧检查用）。`?render=1&transparent=1`：透明底模式（给 `--alpha` 导出透明进度条用）。
 - 预览时页面下方有播放条、「显示留白区」和「音效开关」按钮。
 
 **工作原理**：`build` 里创建的所有元素都带着「第几秒出现 / 消失」的信息。`CLIP.seek(t)` 把 CSS 动画全部暂停在第 t 秒，并调用所有 JS 动画的 `render(t)`。所以预览和逐帧渲染完全一致。**不要用 setTimeout、setInterval、requestAnimationFrame 或 Math.random 做动画**，否则渲染结果会和预览不一样。需要随时间变化的东西，用 `onFrame(S, t => …)`。
@@ -42,14 +42,17 @@ clip({
 | 字段 | 说明 |
 |---|---|
 | `configured` | 布尔值。完成第 2 步个人风格定制后改为 `true`；为 `false` 时 `render.mjs` 会拦截正式渲染（`--draft` 不拦截） |
+| `aspect` | 画幅预设：`"16:9"`（1920×1080，默认）\| `"3:4"`（1080×1440 小红书竖屏）\| `"9:16"`（1080×1920 全屏竖屏） |
 | `paper` | 纸感底纹：`"plain"`（纯色）\| `"dots"`（极淡点阵）\| `"grid"`（极淡方格）\| `"lines"`（极淡横线） |
 | `paperColor` | 可选，底纹颜色，默认 `rgba(47,46,43,0.11)` |
 | `headerStyle` | 标题版式：`"left-clean"`（左侧色条+大标题）\| `"center"`（居中极简）\| `"bar"`（顶部色带+胶囊小标）\| `"crumb"`（左上小字+左对齐） |
 | `crumb` | 顶部小字（仅 `bar` / `crumb` / `center` 使用，不需要留空 `""`） |
+| `cardStyle` | 卡片质感：`"sketch"`（细边笔记卡，默认）\| `"soft"`（纯白圆角轻投影卡，竖屏更清爽） |
+| `chapterStyle` | 章节进度条默认样式：`null`（横屏 `dots` / 竖屏 `pills`）\| `"dots"` \| `"pills"` \| `"bar"` |
 | `sketch` | `{ roughness, radius }`：手绘抖动系数（如 `0.6` / `1.0` / `1.5`）和卡片默认圆角（如 `4` / `10` / `18`） |
 | `colors` | 覆盖 `C` 里的整套色板：`bg` `ink` `ink2` `accent` `accentT` `highlight` `danger` `dangerT` `ok` `okT` 及基础色 |
-| `character` | 角色路径（如 `"./characters/my-character.js"`），或 `null`（纯手绘图文模式，不用角色） |
-| `zones` | `{ avatar: { x, y, w, h } \| null, subtitle: { y } \| null }`。不需要头像窗或字幕区时设为 `null` |
+| `character` | 角色路径（SVG 角色或 `type: "sprites"` 贴图姿势包），或 `null`（纯手绘图文模式） |
+| `zones` | 不填则按 `aspect` 自动套用默认安全区；可覆盖 `{ avatar, subtitle, platformRight, platformBottom }`（不需要设为 `null`） |
 | `sfxGain` | 音效总音量（默认 `0.62`） |
 
 ---
@@ -66,8 +69,9 @@ clip({
 | `C.blue` `C.green` `C.orange` `C.red` `C.yellow` `C.pink` `C.purple` | 基础色，加 `T` 是浅底色（`C.blueT`…） |
 | `C.gray` `C.line` | 灰底色块 / 细边线 |
 | `FONT` `MONO` | 正文字体 / 等宽字体 |
-| `ZONES` | 留白区 `{ avatar: {x,y,w,h} \| null, subtitle: {y} \| null }` |
-| `STYLE` | 当前风格（`STYLE.crumb` `STYLE.character` `STYLE.paper` `STYLE.headerStyle` `STYLE.sketch`） |
+| `CANVAS` | 当前画布信息：`CANVAS.w` `CANVAS.h` `CANVAS.aspect` `CANVAS.isVertical` `CANVAS.safe`（`contentTop` / `contentBottom` / `groundY`，在 `build(S)` 内读取） |
+| `ZONES` | 留白区 `{ avatar, subtitle, platformRight, platformBottom }` |
+| `STYLE` | 当前风格（`STYLE.aspect` `STYLE.cardStyle` `STYLE.chapterStyle` `STYLE.crumb` `STYLE.character` `STYLE.paper` `STYLE.headerStyle` `STYLE.sketch`） |
 
 ---
 
@@ -167,7 +171,8 @@ const m = character(S, {
     [7.0, 9.0, { pose: "sit", sleepy: true, zz: true }], // 坐下等
     [9.0, 10.0, { pose: "point", happy: true }],        // 指 + 笑
     [10.0, 12.0, { pose: "carry" }],        // 双手举东西（配 holding）
-    [12.0, 13.0, { q: true, face: -1 }],    // 只冒问号，朝左
+    [12.0, 13.0, { pose: "idea", bulb: true }],         // 想到办法（头顶亮手绘灯泡）
+    [13.0, 14.0, { q: true, face: -1 }],    // 只冒问号，朝左
   ],
   hops: [[6.0, "✦"], [8.5]],                // 原地蹦一下（可带小字）
   look: undefined,                          // 可选：换一个角色定义（默认用 style.character）
@@ -198,17 +203,26 @@ character(S, {
 - 一开场就在坑里：`keys` 第一项写 `{ t: [0, 0], x: P.x, y: P.inY }`，再 `P.climb(…)`。
 - 一整段都待在坑里：`P.stay(t0, t1)`。
 
-### 章节进度条
+### 章节进度条（支持 `dots` / `pills` / `bar` 三种样式）
 
 ```js
+// 1. 横屏默认：右上角手绘圆点
 const bar = chapterBar(S, { items: ["看土", "浇透", "倒水"], cur: 0 });
 bar.light(1, 3.8);                  // 3.8 秒第 1 个节点亮起
 bar.check(1, 8.8).light(2, 8.95);   // 8.8 秒第 1 个打 ✓，第 2 个亮起
+
+// 2. 竖屏默认（"pills" 顶部通栏胶囊）或极简顶边条（"bar"），支持每段平滑演进进度
+chapterBar(S, {
+  items: ["分类型", "改方法", "看结果"],
+  style: "pills",                   // 或 "bar"
+  cur: 0,
+  spans: [[0.2, 7.4], [7.6, 12.6], [12.6, 14.2]], // 每章随时间平滑填充进度
+});
 ```
 
 - `items` 也可以传 `{ icon: "01", name: "看土" }` 自定义圆圈内文字（不建议填彩色 Emoji，跨平台无头渲染容易退化）。
-- `cur: 2` = 开场就亮第 2 个，前面的自动带 ✓。`cur: 0` = 都不亮，自己调 `light`。
-- 默认在标题右侧（右边缘 x=1840，上沿 y=34），不进内容区。标题较长或用居中标题时，用 `right` / `top` 挪开。
+- `cur: 2` = 开场就亮第 2 个，前面的自动带 ✓。`cur: 0` = 都不亮，自己调 `light` 或传 `spans` / `bar.progress(k, t0, t1)`。
+- 单独导出透明底进度条给真人 A-roll 叠用：改好 `clips/_进度条透明覆盖.html` 后运行 `node scripts/render.mjs clips/_进度条透明覆盖.html --alpha`。
 
 ---
 
@@ -249,8 +263,8 @@ bar.check(1, 8.8).light(2, 8.95);   // 8.8 秒第 1 个打 ✓，第 2 个亮起
 | `node scripts/check-env.mjs` | 环境检查，缺什么说什么 |
 | `node scripts/srt.mjs 口播.srt [--from 秒 --to 秒]` | 列出字幕时间、停顿；算片段内时间 |
 | `node scripts/snap.mjs clips/01_x.html 1.5 4 8 [--zones]` | 抽帧成图片（out/snap/），不写秒数就每 2 秒一张 |
-| `node scripts/render.mjs clips/01_x.html [更多…] [--draft] [--jobs 2]` | 渲染：out/<名字>_带音效.mp4 和 _无声.mp4。`--draft` 快速草稿画质；`--jobs N` 多段并发渲染（正式渲染会校验个人风格、角色门禁及资源 404） |
-| `node scripts/zonecheck.mjs out/01_x_无声.mp4 [更多…]` | 留白区逐帧检查（自动适配底色、纸纹与是否开启头像/字幕区） |
+| `node scripts/render.mjs clips/01_x.html [更多…] [--draft] [--jobs 2] [--alpha]` | 渲染：out/<名字>_带音效.mp4 和 _无声.mp4。`--draft` 草稿画质；`--jobs N` 多段并发；`--alpha` 导出透明底 ProRes 4444 `.mov`（用于 A-roll 进度条叠加） |
+| `node scripts/zonecheck.mjs out/01_x_无声.mp4 [更多…]` | 留白区逐帧检查（自动适配 16:9 / 3:4 / 9:16 分辨率、底色纸纹、头像/字幕及 9:16 平台按钮区） |
 | `node scripts/preview.mjs [clips/01_x.html]` | 在浏览器里预览（Ctrl+C 关闭） |
 | `node <skill>/scripts/init-project.mjs <文件夹> [--update]` | 新建项目 / 只更新引擎和脚本 |
 
